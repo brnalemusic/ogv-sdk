@@ -12,24 +12,46 @@
   "entry": "index.html",
   "minRuntimeVersion": "0.1.0",
   "sdkVersion": "0.1.0",
-  "inputMethods": ["keyboard", "mouse", "gamepad", "touch"],
-  "orientations": ["any", "landscape", "portrait"],
-  "permissions": ["storage", "achievements"],
+  "inputMethods": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "orientations": [
+    "any",
+    "landscape",
+    "portrait"
+  ],
+  "permissions": [
+    "storage",
+    "achievements"
+  ],
   "icons": {
-    "default": "assets/icon.svg"
+    "default": "assets/icon.png"
   },
   "covers": {
-    "landscape": "assets/cover.svg"
+    "landscape": "assets/cover.png",
+    "banner": "assets/banner.png"
   },
   "offlineCompatible": true,
   "graphics": {
     "canvas2d": true,
     "minFpsTarget": 60
   },
-  "categories": ["arcade", "action"],
+  "categories": [
+    "arcade",
+    "action"
+  ],
   "publish": {
     "license": "MIT",
-    "tags": ["arcade", "dodge", "minimalist", "orbit", "canvas"],
+    "tags": [
+      "arcade",
+      "dodge",
+      "minimalist",
+      "orbit",
+      "canvas"
+    ],
     "ageRating": "E",
     "releaseNotes": "Initial release of Orbit Dodge (0.1.0) for Open Gaming Vespera.",
     "pricingTier": "free"

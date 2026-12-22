@@ -61,6 +61,20 @@ export async function testProjectFiles(files) {
             ? `${validation.manifest.id}@${validation.manifest.version} (${validation.warnings.length} aviso(s))`
             : `${validation.manifest.id}@${validation.manifest.version}`,
     });
+    if (validation.mediaReport?.icon && validation.mediaReport?.cover && validation.mediaReport?.banner) {
+        checks.push({
+            name: 'store-media',
+            status: 'pass',
+            detail: `icon ${validation.mediaReport.icon.width}×${validation.mediaReport.icon.height} (1:1), cover ${validation.mediaReport.cover.width}×${validation.mediaReport.cover.height} (16:9), banner ${validation.mediaReport.banner.width}×${validation.mediaReport.banner.height} (21:9)`,
+        });
+    }
+    else {
+        checks.push({
+            name: 'store-media',
+            status: 'fail',
+            detail: 'Imagens PNG obrigatórias ausentes ou inválidas (icon 1:1, cover 16:9, banner 21:9 em assets/).',
+        });
+    }
     // 2. Build step
     const build = await buildProject(files);
     if (!build.ok) {

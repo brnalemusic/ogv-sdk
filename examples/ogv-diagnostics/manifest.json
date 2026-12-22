@@ -13,18 +13,46 @@
   "entry": "index.html",
   "minRuntimeVersion": "0.1.0",
   "sdkVersion": "0.1.0",
-  "inputMethods": ["keyboard", "mouse", "gamepad", "touch"],
-  "orientations": ["any", "landscape", "portrait"],
-  "permissions": ["storage", "gamepad", "keyboard", "notifications", "fullscreen", "achievements"],
-  "icons": { "default": "assets/icon.svg" },
-  "covers": { "landscape": "assets/cover.svg" },
+  "inputMethods": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "orientations": [
+    "any",
+    "landscape",
+    "portrait"
+  ],
+  "permissions": [
+    "storage",
+    "gamepad",
+    "keyboard",
+    "notifications",
+    "fullscreen",
+    "achievements"
+  ],
+  "icons": {
+    "default": "assets/icon.png"
+  },
+  "covers": {
+    "landscape": "assets/cover.png",
+    "banner": "assets/banner.png"
+  },
   "offlineCompatible": true,
-  "categories": ["developer", "utility"],
+  "categories": [
+    "developer",
+    "utility"
+  ],
   "publish": {
     "license": "MIT",
     "pricingTier": "free",
     "ageRating": "L",
-    "tags": ["sdk", "diagnostics", "gamepad"],
+    "tags": [
+      "sdk",
+      "diagnostics",
+      "gamepad"
+    ],
     "releaseNotes": "Ferramenta oficial de diagnóstico do OGV 0.1.0-beta."
   }
 }

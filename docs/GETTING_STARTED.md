@@ -20,7 +20,12 @@ Use `type: "game"`, `<canvas>` responsivo, `requestAnimationFrame` com delta tim
 Use `type: "application"`. Aplicativos utilitários (calculadoras, editores, diagnósticos) são entidades de primeira classe no OGV. Persista o estado automaticamente e use `OGV.keyboard.requestInput()` quando precisar de texto em modo controle.
 
 ## 5. Estrutura de projeto e manifesto
-Todo pacote precisa de `manifest.json` na raiz, `index.html`, ícone (`assets/icon.svg`) e capa (`assets/cover.svg`). Veja todos os campos em [`OGV_FORMAT_SPEC.md`](./OGV_FORMAT_SPEC.md).
+Todo pacote precisa de `manifest.json` na raiz, `index.html` e as **3 imagens PNG obrigatórias em `assets/`**:
+- `icons.default` → `assets/icon.png` (`1:1`, mín. `256×256`, rec. `512×512`)
+- `covers.landscape` → `assets/cover.png` (`16:9`, mín. `640×360`, rec. `1280×720`)
+- `covers.banner` → `assets/banner.png` (`21:9`, mín. `1050×450`, rec. `1680×720`)
+
+Uploads sem essas imagens em PNG real ou fora do aspect-ratio são recusados automaticamente pelo OGV Studio, pela CLI e pela Loja. Veja todos os campos em [`OGV_FORMAT_SPEC.md`](./OGV_FORMAT_SPEC.md).
 
 ## 6. Referência do SDK
 Consulte [`SDK_REFERENCE.md`](./SDK_REFERENCE.md) para os 11 módulos reais: `system`, `lifecycle`, `input`, `storage`, `saves`, `display`, `audio`, `keyboard`, `notifications`, `achievements` e `permissions`.
@@ -50,8 +55,8 @@ A mesma pipeline (`lib/ogv/format/packager.ts`) é usada pela CLI, pelo Develope
 - `pack` — gera `.ogv` determinístico e imprime o hash SHA-256.
 - `inspect` — extrai com proteção anti-ZIP bomb e audita integridade CRC-32.
 
-## 14. Instalação local
-No OGV (`/ogv/library` ou `/ogv/developer`), importe o arquivo `.ogv` gerado para instalar localmente em OPFS/IndexedDB, testar no Runtime real e validar execução offline.
+## 14. Testes em Modo Dev
+Use o Inspetor em `/ogv/developer` (Modo Dev autorizado) ou `ogv test` na CLI para validar o pacote localmente antes de enviar para revisão na OGV Store.
 
 ## 15. Publicação, Atualização e CI/CD (`ogv release`)
 1. Crie o registro no Developer Center (`/ogv/developer`) e cadastre sua chave pública Ed25519 em `/ogv/developer/security`.

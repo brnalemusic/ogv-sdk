@@ -1,6 +1,6 @@
-export declare const OGV_VERSION = "0.2.0-beta.1";
+export declare const OGV_VERSION = "0.3.0-beta.1";
 export declare const OGV_RUNTIME_VERSION = "0.1.0";
-export declare const OGV_SDK_VERSION = "0.2.0-beta.1";
+export declare const OGV_SDK_VERSION = "0.3.0-beta.1";
 export declare const OGV_MANIFEST_SCHEMA_VERSION: 1;
 export declare const OGV_FORMAT_EXTENSION: ".ogv";
 export declare const OGV_RPC_CHANNEL: "ogv-rpc-v1";

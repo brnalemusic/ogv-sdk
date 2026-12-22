@@ -14,6 +14,7 @@ import type {
   OgvValidationIssue,
 } from '../types.js';
 import { compareSemver, isValidSemver } from '../semver.js';
+import { validateOgvMediaPath } from './media.js';
 import { normalizeArchivePath } from './zip.js';
 
 export { compareSemver, isValidSemver } from '../semver.js';
@@ -307,43 +308,60 @@ export function validateOgvManifest(input: unknown): ManifestValidationResult {
     }
   }
 
-  // icons
+  // icons (obrigatório em assets/*.png, proporção 1:1)
   let icons: OgvManifestV1['icons'] | null = null;
   if (!raw.icons || typeof raw.icons !== 'object' || Array.isArray(raw.icons)) {
     errors.push({
       code: 'MANIFEST_INVALID_ICONS',
       field: 'icons',
-      message: 'icons deve ser um objeto com o campo default.',
+      message: 'icons deve ser um objeto com o campo default (ex.: "assets/icon.png", PNG 1:1).',
     });
   } else {
     const ic = raw.icons as Record<string, unknown>;
     const def = validateRelativePathField(ic.default, 'icons.default', errors);
+    if (def) {
+      errors.push(...validateOgvMediaPath(def, 'icons.default'));
+    }
     const maskable =
       ic.maskable !== undefined
         ? validateRelativePathField(ic.maskable, 'icons.maskable', errors)
         : null;
+    if (maskable) {
+      errors.push(...validateOgvMediaPath(maskable, 'icons.maskable'));
+    }
     if (def) {
       icons = { default: def, ...(maskable ? { maskable } : {}) };
     }
   }
 
-  // covers
+  // covers (obrigatórios: landscape 16:9 e banner 21:9, ambos PNG em assets/)
   let covers: OgvManifestV1['covers'] | null = null;
   if (!raw.covers || typeof raw.covers !== 'object' || Array.isArray(raw.covers)) {
     errors.push({
       code: 'MANIFEST_INVALID_COVERS',
       field: 'covers',
-      message: 'covers deve ser um objeto com o campo landscape.',
+      message:
+        'covers deve ser um objeto com os campos obrigatórios landscape (assets/*.png 16:9) e banner (assets/*.png 21:9).',
     });
   } else {
     const cv = raw.covers as Record<string, unknown>;
     const landscape = validateRelativePathField(cv.landscape, 'covers.landscape', errors);
+    if (landscape) {
+      errors.push(...validateOgvMediaPath(landscape, 'covers.landscape'));
+    }
+    const banner = validateRelativePathField(cv.banner, 'covers.banner', errors);
+    if (banner) {
+      errors.push(...validateOgvMediaPath(banner, 'covers.banner'));
+    }
     const portrait =
       cv.portrait !== undefined
         ? validateRelativePathField(cv.portrait, 'covers.portrait', errors)
         : null;
-    if (landscape) {
-      covers = { landscape, ...(portrait ? { portrait } : {}) };
+    if (portrait) {
+      errors.push(...validateOgvMediaPath(portrait, 'covers.portrait'));
+    }
+    if (landscape && banner) {
+      covers = { landscape, banner, ...(portrait ? { portrait } : {}) };
     }
   }
 
@@ -407,7 +425,10 @@ export function validateOgvManifest(input: unknown): ManifestValidationResult {
       const list: string[] = [];
       for (let i = 0; i < Math.min(raw.screenshots.length, 10); i += 1) {
         const p = validateRelativePathField(raw.screenshots[i], `screenshots[${i}]`, errors);
-        if (p) list.push(p);
+        if (p) {
+          errors.push(...validateOgvMediaPath(p, `screenshots[${i}]`));
+          list.push(p);
+        }
       }
       screenshots = list;
     }

@@ -13,20 +13,46 @@
   "entry": "index.html",
   "minRuntimeVersion": "0.1.0",
   "sdkVersion": "0.1.0",
-  "inputMethods": ["keyboard", "mouse", "gamepad", "touch"],
-  "orientations": ["any", "landscape", "portrait"],
-  "permissions": ["storage", "keyboard"],
-  "icons": { "default": "assets/icon.svg" },
-  "covers": { "landscape": "assets/cover.svg" },
+  "inputMethods": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "orientations": [
+    "any",
+    "landscape",
+    "portrait"
+  ],
+  "permissions": [
+    "storage",
+    "keyboard"
+  ],
+  "icons": {
+    "default": "assets/icon.png"
+  },
+  "covers": {
+    "landscape": "assets/cover.png",
+    "banner": "assets/banner.png"
+  },
   "offlineCompatible": true,
   "storageSchemaVersion": 2,
   "minCompatibleSaveVersion": 1,
-  "categories": ["productivity", "editor"],
+  "categories": [
+    "productivity",
+    "editor"
+  ],
   "publish": {
     "license": "MIT",
     "pricingTier": "free",
     "ageRating": "L",
-    "tags": ["notes", "editor", "saves", "migration", "search"],
+    "tags": [
+      "notes",
+      "editor",
+      "saves",
+      "migration",
+      "search"
+    ],
     "releaseNotes": "v0.2.0: Adiciona busca instantânea, tags por nota, fixar no topo, contagem de palavras e migração automática de saves v1→v2 com backup de segurança."
   }
 }

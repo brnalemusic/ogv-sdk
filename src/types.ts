@@ -27,6 +27,7 @@ export interface OgvManifestIcons {
 
 export interface OgvManifestCovers {
   landscape: string;
+  banner: string;
   portrait?: string;
 }
 
@@ -454,6 +455,18 @@ export interface OgvInspectedFileEntry {
   mimeType: string;
 }
 
+export interface OgvMediaReportItem {
+  path: string;
+  width: number;
+  height: number;
+}
+
+export interface OgvPackageMediaReport {
+  icon?: OgvMediaReportItem;
+  cover?: OgvMediaReportItem;
+  banner?: OgvMediaReportItem;
+}
+
 export interface OgvPackageInspection {
   valid: boolean;
   manifest: OgvManifestV1 | null;
@@ -466,6 +479,7 @@ export interface OgvPackageInspection {
   warnings: OgvValidationIssue[];
   securityAlerts: OgvSecurityAlert[];
   compatibility: OgvCompatibilityReport | null;
+  mediaReport?: OgvPackageMediaReport | null;
 }
 
 export interface OgvInstalledAppRecord {
@@ -547,6 +561,7 @@ export interface OgvStoreListing {
   sdkVersion: string;
   iconUrl: string;
   coverUrl: string;
+  bannerUrl: string;
   screenshotUrls: string[];
   pricingTier: 'free';
   status: 'published' | 'suspended' | 'removed';
@@ -626,6 +641,12 @@ export interface OgvVersionRecord {
   promotedFromVersionId?: string | null;
   promotedFromChannel?: OgvReleaseChannel | null;
   idempotencyKey?: string | null;
+  mediaAssets?: {
+    iconKey: string;
+    coverKey: string;
+    bannerKey: string;
+    screenshotKeys: string[];
+  };
 }
 
 export interface OgvSubmissionHistoryItem {
@@ -662,6 +683,7 @@ export interface OgvSubmissionRecord {
   securityAlerts: OgvSecurityAlert[];
   iconUrl?: string;
   coverUrl?: string;
+  bannerUrl?: string;
   screenshotUrls?: string[];
 }
 

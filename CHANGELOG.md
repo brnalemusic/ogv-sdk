@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [0.3.0-beta.1] — 2026-12-22
+
+### Alterado (quebra compatibilidade de assets em pacotes `.ogv`)
+- **Imagens obrigatórias da Loja em PNG (`assets/`):** todo pacote `.ogv` agora exige `icons.default` (`1:1`, mín. `256×256`, rec. `512×512`), `covers.landscape` (`16:9`, mín. `640×360`, rec. `1280×720`) e `covers.banner` (`21:9`, mín. `1050×450`, rec. `1680×720`) em **PNG real** dentro da pasta `assets/`. Capturas opcionais (`screenshots[]`), `icons.maskable` e `covers.portrait` também exigem PNG em `assets/`.
+- **Validação binária e de aspect-ratio (`src/format/media.ts`):** validação de assinatura PNG, chunks `IHDR`/`IDAT`/`IEND`, resolução mínima/máxima e tolerância de proporção. Pacotes sem imagens válidas são recusados por `ogv validate`, `ogv build`, `ogv test`, `ogv pack`, `ogv inspect`, OGV Studio e API de upload.
+- **Gerador procedural PNG zero-dep:** `createProceduralOgvPng` gera PNGs reais (`icon`, `cover`, `banner`) compatíveis com Node.js e Browser, usado por `ogv init` (`createProjectTemplate`).
+- **Relatório de mídia (`mediaReport`)** adicionado a `OgvPackageInspection` e check `store-media` adicionado ao `ogv test`.
+- **Exemplos de referência atualizados:** todos os 7 exemplos em `examples/` e `examples/dist/` (`site/downloads/examples/`) agora incluem `icon.png`, `cover.png` e `banner.png` reais.
+- **Documentação e skills atualizadas:** `docs/OGV_FORMAT_SPEC.md`, `docs/GETTING_STARTED.md`, `README.md` e skills `ogv-development`, `ogv-packaging` e `ogv-publishing`.
+
 ## [0.2.0-beta.1] — 2026-12-22
 
 ### Adicionado

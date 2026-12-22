@@ -9,11 +9,13 @@ import type {
   OgvInspectedFileEntry,
   OgvManifestV1,
   OgvPackageInspection,
+  OgvPackageMediaReport,
   OgvPackageType,
   OgvSecurityAlert,
   OgvValidationIssue,
 } from '../types.js';
 import { checkRuntimeCompatibility, validateOgvManifest } from './manifest.js';
+import { createProceduralOgvPng, validateOgvMediaPng, type OgvMediaSlot } from './media.js';
 import {
   computeSha256Hex,
   crc32,
@@ -37,6 +39,7 @@ export interface ProjectValidationResult {
   warnings: OgvValidationIssue[];
   securityAlerts: OgvSecurityAlert[];
   compatibility: ReturnType<typeof checkRuntimeCompatibility> | null;
+  mediaReport: OgvPackageMediaReport | null;
 }
 
 export interface BuildProjectResult {
@@ -248,6 +251,7 @@ export function validateProjectFiles(
       warnings,
       securityAlerts,
       compatibility: null,
+      mediaReport: null,
     };
   }
 
@@ -267,6 +271,7 @@ export function validateProjectFiles(
       warnings,
       securityAlerts,
       compatibility: null,
+      mediaReport: null,
     };
   }
 
@@ -282,35 +287,61 @@ export function validateProjectFiles(
       warnings,
       securityAlerts,
       compatibility: null,
+      mediaReport: null,
     };
   }
 
   const manifest = manifestRes.manifest;
-  const requiredFiles: Array<{ path: string; field: string }> = [
+  const requiredFiles: Array<{ path: string; field: string; mediaSlot?: OgvMediaSlot }> = [
     { path: manifest.entry, field: 'entry' },
-    { path: manifest.icons.default, field: 'icons.default' },
-    { path: manifest.covers.landscape, field: 'covers.landscape' },
+    { path: manifest.icons.default, field: 'icons.default', mediaSlot: 'icon' },
+    { path: manifest.covers.landscape, field: 'covers.landscape', mediaSlot: 'cover' },
+    { path: manifest.covers.banner, field: 'covers.banner', mediaSlot: 'banner' },
   ];
   if (manifest.icons.maskable) {
-    requiredFiles.push({ path: manifest.icons.maskable, field: 'icons.maskable' });
+    requiredFiles.push({
+      path: manifest.icons.maskable,
+      field: 'icons.maskable',
+      mediaSlot: 'maskableIcon',
+    });
   }
   if (manifest.covers.portrait) {
-    requiredFiles.push({ path: manifest.covers.portrait, field: 'covers.portrait' });
+    requiredFiles.push({
+      path: manifest.covers.portrait,
+      field: 'covers.portrait',
+      mediaSlot: 'portraitCover',
+    });
   }
   if (manifest.screenshots) {
     manifest.screenshots.forEach((p, idx) => {
-      requiredFiles.push({ path: p, field: `screenshots[${idx}]` });
+      requiredFiles.push({ path: p, field: `screenshots[${idx}]`, mediaSlot: 'screenshot' });
     });
   }
 
+  const mediaReport: OgvPackageMediaReport = {};
   for (const req of requiredFiles) {
-    if (!normalizedFiles.has(req.path)) {
+    const fileBytes = normalizedFiles.get(req.path);
+    if (!fileBytes) {
       errors.push({
         code: 'REQUIRED_FILE_MISSING',
         field: req.field,
         path: req.path,
         message: `Arquivo obrigatório referenciado em "${req.field}" não existe no pacote: "${req.path}".`,
       });
+      continue;
+    }
+    if (req.mediaSlot) {
+      const check = validateOgvMediaPng(fileBytes, req.mediaSlot, req.path, req.field);
+      errors.push(...check.errors);
+      if (check.ok && check.width && check.height) {
+        if (req.mediaSlot === 'icon') {
+          mediaReport.icon = { path: req.path, width: check.width, height: check.height };
+        } else if (req.mediaSlot === 'cover') {
+          mediaReport.cover = { path: req.path, width: check.width, height: check.height };
+        } else if (req.mediaSlot === 'banner') {
+          mediaReport.banner = { path: req.path, width: check.width, height: check.height };
+        }
+      }
     }
   }
 
@@ -330,6 +361,7 @@ export function validateProjectFiles(
     warnings,
     securityAlerts,
     compatibility,
+    mediaReport,
   };
 }
 
@@ -520,6 +552,7 @@ export async function inspectOgvPackage(
     warnings: validation.warnings,
     securityAlerts: validation.securityAlerts,
     compatibility: validation.compatibility,
+    mediaReport: validation.mediaReport,
   };
 }
 
@@ -557,8 +590,11 @@ export function createProjectTemplate(options: {
     inputMethods: ['keyboard', 'mouse', 'gamepad', 'touch'],
     orientations: ['any', 'landscape', 'portrait'],
     permissions: ['storage'],
-    icons: { default: 'assets/icon.svg' },
-    covers: { landscape: 'assets/cover.svg' },
+    icons: { default: 'assets/icon.png' },
+    covers: {
+      landscape: 'assets/cover.png',
+      banner: 'assets/banner.png',
+    },
     offlineCompatible: true,
     graphics: { canvas2d: true, minFpsTarget: 60 },
     categories: [options.type === 'game' ? 'arcade' : 'utility'],
@@ -570,25 +606,9 @@ export function createProjectTemplate(options: {
     },
   };
 
-  const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
-  <rect width="256" height="256" rx="48" fill="#09090B"/>
-  <rect x="20" y="20" width="216" height="216" rx="34" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="2"/>
-  <circle cx="128" cy="128" r="56" stroke="#F4F4F6" stroke-width="6"/>
-  <circle cx="128" cy="128" r="16" fill="#38BDF8"/>
-</svg>`;
-
-  const coverSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
-  <defs>
-    <radialGradient id="g" cx="50%" cy="48%" r="60%">
-      <stop offset="0%" stop-color="#0A5598" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#09090B" stop-opacity="1"/>
-    </radialGradient>
-  </defs>
-  <rect width="1280" height="720" fill="#09090B"/>
-  <rect width="1280" height="720" fill="url(#g)"/>
-  <text x="640" y="340" text-anchor="middle" fill="#F4F4F6" font-family="ui-monospace, monospace" font-size="64" letter-spacing="6">${options.name.replace(/[<>&"]/g, '')}</text>
-  <text x="640" y="400" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="22" letter-spacing="4">OPEN GAMING VESPERA · ${options.type.toUpperCase()}</text>
-</svg>`;
+  const iconPng = createProceduralOgvPng({ kind: 'icon', seed: safeId });
+  const coverPng = createProceduralOgvPng({ kind: 'cover', seed: safeId });
+  const bannerPng = createProceduralOgvPng({ kind: 'banner', seed: safeId });
 
   const html = `<!doctype html>
 <html lang="pt-BR">
@@ -710,8 +730,9 @@ Projeto OGV criado via \`ogv init\`.
     'index.html': html,
     'styles.css': css,
     'main.js': js,
-    'assets/icon.svg': iconSvg,
-    'assets/cover.svg': coverSvg,
+    'assets/icon.png': iconPng,
+    'assets/cover.png': coverPng,
+    'assets/banner.png': bannerPng,
     'README.md': readme,
     '.keep': encoder.encode(''),
   };

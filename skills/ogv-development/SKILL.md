@@ -16,7 +16,8 @@ Use ao iniciar qualquer projeto OGV ou planejar arquitetura, arquivos, permissõ
 ## Instruções
 1. Inicialize o projeto com `npm run ogv -- init <dir> --id <id> --name "<nome>" --type game|application`.
 2. Mantenha `manifest.json` na raiz do pacote com `schemaVersion: 1`, `minRuntimeVersion: "0.1.0"` e `sdkVersion: "0.1.0"`.
-3. Use apenas caminhos relativos normalizados (`./styles.css`, `./main.js`, `./assets/icon.svg`, `./assets/cover.svg`).
+3. Use apenas caminhos relativos normalizados (`./styles.css`, `./main.js`, `./assets/icon.png`, `./assets/cover.png`, `./assets/banner.png`).
+4. Inclua obrigatoriamente as 3 imagens PNG em `assets/`: ícone `1:1` (rec. `512×512`), capa `16:9` (rec. `1280×720`) e banner `21:9` (rec. `1680×720`).
 4. Aguarde inicialização e chame `window.OGV.lifecycle.ready()` assim que o primeiro frame estiver utilizável.
 5. Solicite somente as permissões realmente necessárias em `manifest.json`.
 6. Valide, faça build e empacote via CLI: `validate` → `build` → `pack` → `inspect`.
@@ -45,7 +46,7 @@ Use ao iniciar qualquer projeto OGV ou planejar arquitetura, arquivos, permissõ
 
 ## Erros comuns
 - Esquecer `OGV.lifecycle.ready()` → timeout de inicialização (12s).
-- Omitir `assets/icon.svg` ou `assets/cover.svg` referenciados no manifesto.
+- Omitir `assets/icon.png` (1:1), `assets/cover.png` (16:9) ou `assets/banner.png` (21:9) em formato PNG real.
 - Referenciar caminhos com `../` ou barra invertida `\`.
 
 ## Critérios de validação

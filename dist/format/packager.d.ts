@@ -1,4 +1,4 @@
-import type { OgvInspectedFileEntry, OgvManifestV1, OgvPackageInspection, OgvPackageType, OgvSecurityAlert, OgvValidationIssue } from '../types.js';
+import type { OgvInspectedFileEntry, OgvManifestV1, OgvPackageInspection, OgvPackageMediaReport, OgvPackageType, OgvSecurityAlert, OgvValidationIssue } from '../types.js';
 import { checkRuntimeCompatibility } from './manifest.js';
 import { type ZipSecurityLimits } from './zip.js';
 export interface OgvBuildDiagnostic {
@@ -14,6 +14,7 @@ export interface ProjectValidationResult {
     warnings: OgvValidationIssue[];
     securityAlerts: OgvSecurityAlert[];
     compatibility: ReturnType<typeof checkRuntimeCompatibility> | null;
+    mediaReport: OgvPackageMediaReport | null;
 }
 export interface BuildProjectResult {
     ok: boolean;

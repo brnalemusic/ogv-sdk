@@ -28,10 +28,11 @@
     "achievements"
   ],
   "icons": {
-    "default": "assets/icon.svg"
+    "default": "assets/icon.png"
   },
   "covers": {
-    "landscape": "assets/cover.svg"
+    "landscape": "assets/cover.png",
+    "banner": "assets/banner.png"
   },
   "offlineCompatible": true,
   "graphics": {

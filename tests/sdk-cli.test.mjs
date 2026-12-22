@@ -92,7 +92,7 @@ test('todos os 7 pacotes .ogv de referência passam em ogv inspect', async () =>
   }
 });
 
-test('ogv test detecta eval() e script externo bloqueado pela CSP', async () => {
+test('ogv test detecta eval(), script externo e imagens PNG obrigatórias ausentes', async () => {
   const enc = new TextEncoder();
   const manifest = {
     schemaVersion: 1,
@@ -124,8 +124,31 @@ test('ogv test detecta eval() e script externo bloqueado pela CSP', async () => 
 
   const res = await testProjectFiles(files);
   assert.equal(res.ok, false);
-  assert.ok(res.checks.some((c) => c.name === 'external-refs' && c.status === 'fail'));
-  assert.ok(res.checks.some((c) => c.name === 'security-scan' && c.status === 'fail'));
+  assert.ok(res.checks.some((c) => c.name === 'manifest' && c.status === 'fail'));
+  assert.match(res.checks.find((c) => c.name === 'manifest')?.detail ?? '', /PNG|banner/i);
+
+  // Now with valid PNG media in assets/, verify external-refs, security-scan and store-media
+  const { createProceduralOgvPng } = await import('../dist/format/media.js');
+  const validMediaManifest = {
+    ...manifest,
+    icons: { default: 'assets/icon.png' },
+    covers: { landscape: 'assets/cover.png', banner: 'assets/banner.png' },
+  };
+  const filesWithPng = new Map([
+    ['manifest.json', enc.encode(JSON.stringify(validMediaManifest))],
+    ['assets/icon.png', createProceduralOgvPng({ kind: 'icon', seed: 'bad-app' })],
+    ['assets/cover.png', createProceduralOgvPng({ kind: 'cover', seed: 'bad-app' })],
+    ['assets/banner.png', createProceduralOgvPng({ kind: 'banner', seed: 'bad-app' })],
+    [
+      'index.html',
+      enc.encode('<!doctype html><script src="https://evil.example/a.js"></script><script>eval("1+1")</script>'),
+    ],
+  ]);
+  const res2 = await testProjectFiles(filesWithPng);
+  assert.equal(res2.ok, false);
+  assert.ok(res2.checks.some((c) => c.name === 'store-media' && c.status === 'pass'));
+  assert.ok(res2.checks.some((c) => c.name === 'external-refs' && c.status === 'fail'));
+  assert.ok(res2.checks.some((c) => c.name === 'security-scan' && c.status === 'fail'));
 });
 
 test('performSelfUpdate funciona de forma segura em modo offline/mock', async () => {

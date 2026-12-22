@@ -1,4 +1,4 @@
-# OGV SDK — <!-- VERSION:START -->v0.2.0-beta.1<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v0.3.0-beta.1<!-- VERSION:END -->
 
 > **Beta inicial em produção.** O Open Gaming Vespera (OGV) está em evolução ativa antes da versão `1.0`. APIs, CLI e formato `.ogv` já são funcionais e prontos para uso real.
 
@@ -40,7 +40,7 @@ npm install -g @brnalemusic/ogv-sdk
 | `ogv init <dir> [--id <id>] [--name <nome>] [--type game\|application] [--developer <nome>]` | Cria a estrutura inicial de um projeto OGV (`manifest.json`, HTML, assets). |
 | `ogv validate <dir>` | Valida o manifesto v1, caminhos seguros, permissões e alertas de segurança. |
 | `ogv build <dir> [--out <pasta>]` | Executa o build validado do projeto para `.ogv-build/` (ou `--out`). |
-| `ogv test <dir>` | Roda checks de manifesto, build, referências locais/externas, scan contra `eval()`/`new Function()`, `OGV.lifecycle.ready()` e round-trip `.ogv`. |
+| `ogv test <dir>` | Roda checks de manifesto, imagens PNG obrigatórias (`1:1`, `16:9`, `21:9`), build, referências locais/externas, scan contra `eval()`/`new Function()`, `OGV.lifecycle.ready()` e round-trip `.ogv`. |
 | `ogv pack <dir> [--out <arquivo.ogv>]` | Empacota em `.ogv` (ZIP determinístico) e retorna SHA-256 e tamanhos. |
 | `ogv inspect <arquivo.ogv>` | Inspeciona um pacote `.ogv` (manifesto, entradas, CRC-32, SHA-256, compatibilidade e alertas). |
 | `ogv release keygen [--out <chave.json>]` | Gera par de chaves Ed25519 para assinatura de releases (chave privada fica somente no arquivo local). |

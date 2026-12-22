@@ -41,6 +41,7 @@ ogv release submit --app meu-app --version-id <versionId> --channel beta --confi
 
 ## Restrições
 - Nenhuma aprovação é automática (nem após 10 dias úteis, nem para projetos gerados por IA, nem via tokens CI/CD).
+- O OGV Studio e a API de upload recusam automaticamente qualquer `.ogv` sem `assets/icon.png` (`1:1`), `assets/cover.png` (`16:9`) e `assets/banner.png` (`21:9`) em PNG real.
 - Versões publicadas são imutáveis e permanentemente vinculadas ao hash SHA-256 e à contrassinatura da OGV Trust Authority.
 - Rollbacks e classificações de segurança crítica obrigatórias exigem autorização do OGV Security Center.
 
