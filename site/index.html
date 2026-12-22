@@ -8,14 +8,17 @@
       name="description"
       content="SDK oficial, formato .ogv e CLI global para desenvolver jogos e aplicativos no Open Gaming Vespera."
     />
+    <link rel="icon" type="image/svg+xml" href="ogv-logo.svg" />
+    <link rel="apple-touch-icon" href="ogv-logo.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="brand">
+          <img src="ogv-logo.svg" alt="Open Gaming Vespera" class="brand-logo" width="24" height="24" />
           <span class="brand-name">OGV SDK</span>
-          <span class="badge"><!-- VERSION:START -->v1.0.0<!-- VERSION:END --></span>
+          <span class="badge"><!-- VERSION:START -->v1.0.1<!-- VERSION:END --></span>
         </div>
         <nav class="nav">
           <a href="https://chatvespera.vercel.app/ogv/docs" target="_blank" rel="noreferrer">Docs Oficiais</a>
@@ -27,7 +30,10 @@
 
     <main class="container">
       <section class="hero">
-        <h1>Open Gaming Vespera SDK</h1>
+        <div class="hero-brand">
+          <img src="ogv-logo.svg" alt="Open Gaming Vespera" class="hero-logo" width="44" height="44" />
+          <h1>Open Gaming Vespera SDK</h1>
+        </div>
         <p class="lead">
           SDK TypeScript/JS, especificação do formato <code>.ogv</code> e CLI global sem dependências para criar,
           validar, testar e empacotar jogos e apps web.
@@ -178,8 +184,9 @@ ogv inspect meu-jogo.ogv</pre>
     </main>
 
     <footer class="footer">
-      <div class="container">
-        <span>OGV SDK · <!-- VERSION:START -->v1.0.0<!-- VERSION:END --> · Open Gaming Vespera</span>
+      <div class="container footer-inner">
+        <img src="ogv-logo.svg" alt="" class="footer-logo" width="16" height="16" aria-hidden="true" />
+        <span>OGV SDK · <!-- VERSION:START -->v1.0.1<!-- VERSION:END --> · Open Gaming Vespera</span>
       </div>
     </footer>
 

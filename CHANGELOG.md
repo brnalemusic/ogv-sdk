@@ -2,6 +2,11 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [1.0.1] — 2026-12-22
+
+### Adicionado
+- **Logo oficial do Open Gaming Vespera (`site/ogv-logo.svg` e `site/ogv-logo.png`):** adicionada ao favicon, barra superior, hero e rodapé do site do SDK e ao topo do `README.md`.
+
 ## [1.0.0] — 2026-12-22
 
 ### Estável (saída de beta)

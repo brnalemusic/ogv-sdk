@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 58 58" role="img" aria-labelledby="title">
+  <title id="title">Open Gaming Vespera</title>
+  <defs>
+    <path id="tile" d="M-1-11H1V-9H3V-7H5V-5H7V-3H9V-1H11V1H9V3H7V5H5V7H3V9H1V11H-1V9H-3V7H-5V5H-7V3H-9V1H-11V-1H-9V-3H-7V-5H-5V-7H-3V-9H-1Z"/>
+    <mask id="dpad" maskUnits="userSpaceOnUse" x="-12" y="-12" width="24" height="24">
+      <rect x="-12" y="-12" width="24" height="24" fill="white"/>
+      <path d="M-1-3H1V-1H3V1H1V-1H-1V1H-3V-1H-1Z" fill="black"/>
+    </mask>
+  </defs>
+  <g shape-rendering="crispEdges">
+    <g transform="translate(24 10)" fill="#A75C42"><use href="#tile" mask="url(#dpad)"/></g>
+    <g transform="translate(10 24) rotate(-90)" fill="#F69D72"><use href="#tile" mask="url(#dpad)"/></g>
+    <g transform="translate(38 24) rotate(90)" fill="#F69D72"><use href="#tile" mask="url(#dpad)"/></g>
+    <g transform="translate(24 38) rotate(180)" fill="#A75C42"><use href="#tile" mask="url(#dpad)"/></g>
+  </g>
+</svg>
