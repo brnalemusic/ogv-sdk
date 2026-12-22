@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [1.1.0] — 2026-12-22
+
+### Adicionado
+- Upload de releases assinado com Ed25519 via `ogv release create --key` ou `--sign` com `OGV_SIGNING_KEY`, usando os metadados atribuídos pelo servidor.
+- `ogv release verify`: verificação do pacote, assinatura persistida e fingerprint esperado, sem acesso à chave privada.
+- `ogv release status`: feedback administrativo, status legível e histórico de revisão; suporte a JSON para automação.
+
+### Segurança e documentação
+- Confirmação da assinatura persistida, rejeição de divergências e credenciais no pacote, proteção contra sobrescrita de chaves e redirecionamentos HTTP.
+- Skills de publicação, segurança e testes atualizadas; mantém revisão administrativa e registro da chave pública no Portal.
+
 ## [1.0.2] — 2026-12-22
 
 ### Documentação
