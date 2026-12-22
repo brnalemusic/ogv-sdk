@@ -543,12 +543,69 @@ export async function runReleaseCommand(positionals, flags) {
         const url = versionId
             ? `${server}/api/ogv/developer/apps/${encodeURIComponent(appId)}/releases/${encodeURIComponent(versionId)}`
             : `${server}/api/ogv/developer/apps/${encodeURIComponent(appId)}/releases`;
-        const res = await apiFetchJson(url, { method: 'GET', token });
+        const res = await apiFetchJson(url, {
+            method: 'GET', token,
+        });
         if (!res.ok) {
             console.error(`[ogv release status] Falha (HTTP ${res.status}): ${res.error}`);
             return 1;
         }
-        outputJson(res.data);
+        const versions = res.data?.version ? [res.data.version] : (res.data?.versions ?? []);
+        const reviewRes = await apiFetchJson(`${server}/api/ogv/developer/submissions`, { method: 'GET', token });
+        const reviewAvailable = reviewRes.ok && Array.isArray(reviewRes.data?.submissions);
+        const reviewByVersion = Object.fromEntries(versions.map((version) => {
+            const submission = reviewAvailable
+                ? reviewRes.data.submissions.find((sub) => sub.appId === appId && sub.versionId === version.id)
+                : undefined;
+            return [version.id, submission ? {
+                    id: submission.id,
+                    status: submission.status,
+                    reviewerNote: submission.reviewerNote ?? null,
+                    updatedAt: submission.updatedAt ?? null,
+                    history: (submission.history ?? []).map(({ at, from, to, note }) => ({ at, from, to, note })),
+                } : null];
+        }));
+        const reviewLookup = reviewAvailable ? 'ok' : 'unavailable';
+        const reviewWarning = 'Não foi possível consultar o feedback da revisão; o status da release continua válido.';
+        if (asJson || !process.stdout.isTTY) {
+            outputJson({ ...res.data, reviewLookup, reviewByVersion });
+            if (!reviewAvailable)
+                console.error(`[ogv release status] ${reviewWarning}`);
+        }
+        else {
+            // Reviewer text is untrusted terminal content: preserve paragraphs, remove control characters.
+            const safe = (value) => String(value ?? '').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');
+            const labels = {
+                draft: 'Rascunho', pending_review: 'Aguardando revisão', in_review: 'Em revisão',
+                changes_requested: 'Alterações solicitadas', approved: 'Aprovada', rejected: 'Rejeitada',
+                published: 'Publicada', scheduled: 'Agendada', suspended: 'Suspensa', archived: 'Arquivada',
+                revoked: 'Revogada', cancelled: 'Cancelada',
+            };
+            const label = (status) => labels[status] ?? safe(status);
+            console.log(`[ogv release status] ${safe(appId)}`);
+            if (!versions.length)
+                console.log('  Nenhuma release encontrada.');
+            for (const version of versions) {
+                console.log(`\n${safe(version.version)} · ${safe(version.channel ?? '—')} · ${label(version.status)} (${safe(version.status)})`);
+                console.log(`  versionId: ${safe(version.id)}`);
+                const review = reviewByVersion[version.id];
+                if (review) {
+                    console.log(`  Revisão: ${label(review.status)} (${safe(review.status)}) · ${safe(review.updatedAt ?? '—')}`);
+                    if (review.reviewerNote)
+                        console.log(`  Feedback:\n${safe(review.reviewerNote)}`);
+                    if (review.history.length) {
+                        console.log('  Histórico:');
+                        for (const event of review.history) {
+                            console.log(`    ${safe(event.at)} · ${label(event.from ?? '')} → ${label(event.to ?? '')}`);
+                        }
+                    }
+                }
+                else if (reviewAvailable)
+                    console.log('  Nenhuma submissão encontrada para esta release.');
+            }
+            if (!reviewAvailable)
+                console.error(`[ogv release status] ${reviewWarning}`);
+        }
         return 0;
     }
     // 7. history

@@ -22,6 +22,7 @@ Use ao preparar metadados, gerar chaves Ed25519, atualizar versões, comparar di
 5. Confirme o envio para análise ciente do prazo estimado:
    **"Seu jogo ou aplicativo será analisado pela equipe administrativa do Vespera. O prazo estimado de análise é de aproximadamente 10 dias úteis."**
 6. Acompanhe estados (`draft` → `pending_review` → `in_review` → `approved`/`scheduled` → `published` → `suspended`/`archived`/`revoked`).
+   Consulte `ogv release status --app <appId> --version-id <versionId>` para ler feedback e histórico. Com `--json`, leia `reviewByVersion[versionId].reviewerNote` e verifique `reviewLookup`; se indisponível, não presuma ausência de feedback.
 7. Promova versões aprovadas de `alpha`/`beta` para `stable` sem reconstruir (hash SHA-256 idêntico) com `ogv release promote --to stable`.
 8. Distribua progressivamente via `ogv release rollout` (`1%`, `5%`, `10%`, `25%`, `50%`, `100%`, `pause`, `resume`, `halt`).
 

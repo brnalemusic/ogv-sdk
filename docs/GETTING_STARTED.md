@@ -80,6 +80,8 @@ Use o Inspetor em `/ogv/developer` (Modo Dev autorizado) ou `ogv test` na CLI pa
    > **Prazo estimado:** *Seu jogo ou aplicativo será analisado pela equipe administrativa do Vespera. O prazo estimado de análise é de aproximadamente 10 dias úteis.* (Estimativa, não garantia; nenhuma aprovação é automática.)
 6. Acompanhe com `ogv release status` / `history`, promova versões aprovadas sem reconstrução com `ogv release promote --to stable` e gerencie a liberação progressiva com `ogv release rollout`.
 
+O comando `ogv release status --app meu-jogo --version-id <versionId>` exibe feedback administrativo e histórico no terminal. Para automação, `--json` (ou saída redirecionada) preserva os campos de release e adiciona `reviewByVersion` (mapa por ID da release: status da submissão, `reviewerNote`, data e histórico, ou null se não houver submissão). `reviewLookup: "unavailable"` indica que não foi possível obter o feedback; o status da release ainda é retornado. O token precisa de `release:status`.
+
 ## 16. Solução de problemas
 - **Timeout de inicialização (12s):** verifique se `OGV.lifecycle.ready()` é chamado e se não há erros no console de logs da sessão.
 - **Recurso não encontrado:** use caminhos relativos (`./styles.css`), sem `../` ou `/`.
