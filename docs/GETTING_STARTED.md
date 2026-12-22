@@ -1,90 +1,94 @@
-# Guia do Desenvolvedor OGV (`SDK 1.0.0`)
+# Do zero ao primeiro pacote `.ogv`
 
-> **Status:** o **OGV SDK (`1.0.0`)** é **estável** (formato `.ogv`, CLI, validação de imagens PNG, Release Management e assinatura Ed25519). O **console Open Gaming Vespera (OGV)** permanece em **fase beta**.
+Este tutorial cria um jogo com a CLI pública, verifica o pacote e o abre em Modo Dev no console. Para um aplicativo, use `--type application` e siga exatamente o mesmo fluxo.
 
-## 1. Introdução
-O OGV é o subsistema operacional de jogos e aplicativos do Vespera (`/ogv`). Ele executa pacotes `.ogv` em um sandbox de origem opaca no navegador, com suporte a teclado, mouse, controle de videogame e touch.
+## 1. Instalar e criar
 
-## 2. Quickstart
+Use Node.js 20 ou superior. Para projetos em equipe, fixe uma tag publicada no CI e confirme o executável com `ogv version`.
+
 ```bash
-npm run ogv -- init ./meu-jogo --id meu-jogo --name "Meu Jogo" --type game --developer "Seu Nome"
-npm run ogv -- validate ./meu-jogo
-npm run ogv -- pack ./meu-jogo --out ./dist/meu-jogo-0.1.0.ogv
-npm run ogv -- inspect ./dist/meu-jogo-0.1.0.ogv
+npm install -g github:brnalemusic/ogv-sdk
+ogv version
+ogv init ./meu-jogo --id meu-jogo --name "Meu Jogo" --type game --developer "Meu Estúdio"
 ```
 
-## 3. Criando seu primeiro jogo
-Use `type: "game"`, `<canvas>` responsivo, `requestAnimationFrame` com delta time limitado, suporte a pausa/retomada (`OGV.lifecycle.onPause` / `onResume`), recorde persistente (`OGV.storage` ou `OGV.saves`) e suporte a teclado + controle (`OGV.input.onGamepadAction`) + touch.
+Escolha uma pasta nova: `init` grava os arquivos do template. Em um checkout do Vespera existe também `npm run ogv -- ...`, uma CLI interna. Este guia usa `ogv`, pois inclui os comandos `test` e `release` do SDK público.
 
-## 4. Criando seu primeiro aplicativo
-Use `type: "application"`. Aplicativos utilitários (calculadoras, editores, diagnósticos) são entidades de primeira classe no OGV. Persista o estado automaticamente e use `OGV.keyboard.requestInput()` quando precisar de texto em modo controle.
+```text
+meu-jogo/
+├── manifest.json
+├── index.html
+├── main.js
+├── styles.css
+└── assets/
+    ├── icon.png
+    ├── cover.png
+    └── banner.png
+```
 
-## 5. Estrutura de projeto e manifesto
-Todo pacote precisa de `manifest.json` na raiz, `index.html` e as **3 imagens PNG obrigatórias em `assets/`**:
-- `icons.default` → `assets/icon.png` (`1:1`, mín. `256×256`, rec. `512×512`)
-- `covers.landscape` → `assets/cover.png` (`16:9`, mín. `640×360`, rec. `1280×720`)
-- `covers.banner` → `assets/banner.png` (`21:9`, mín. `1050×450`, rec. `1680×720`)
+Mantenha o `id` estável e use caminhos relativos. O scaffold gera imagens PNG de partida; substitua-as por arte do título quando preparar a página da Loja. Consulte o [formato](OGV_FORMAT_SPEC.md) e os [requisitos de mídia](STORE_MEDIA.md).
 
-Uploads sem essas imagens em PNG real ou fora do aspect-ratio são recusados automaticamente pelo OGV Studio, pela CLI e pela Loja. Veja todos os campos em [`OGV_FORMAT_SPEC.md`](./OGV_FORMAT_SPEC.md).
+## 2. Renderizar e sinalizar prontidão
 
-## 6. Referência do SDK
-Consulte [`SDK_REFERENCE.md`](./SDK_REFERENCE.md) para os 11 módulos reais: `system`, `lifecycle`, `input`, `storage`, `saves`, `display`, `audio`, `keyboard`, `notifications`, `achievements` e `permissions`.
+O Runtime injeta `window.OGV` antes do código do título. Para testar um primeiro frame, mantenha o link relativo para `main.js` após o conteúdo do `body`. Por exemplo:
 
-## 7. Sistema de entrada e teclado virtual
-O Input Manager detecta o método ativo pela última interação intencional (conectar um controle não abre o teclado virtual). No seu app, escute `OGV.input.onMethodChange()` e `OGV.input.onGamepadAction()`.
+```html
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Meu Jogo</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main><h1>Meu Jogo</h1><p id="status">Preparando…</p></main>
+    <script src="./main.js"></script>
+  </body>
+</html>
+```
 
-## 8. Saves e persistência
-Cada app recebe armazenamento isolado de até 4 MiB e até 20 slots em `OGV.saves`. Nenhum aplicativo enxerga dados de outro aplicativo ou do Shell. Lembre-se de que navegadores podem limpar armazenamento local sob pressão de disco.
+```js
+const status = document.querySelector('#status');
+status.textContent = 'Pronto para jogar';
 
-## 9. Ciclo de vida
-Estados: `installed` → `initializing` → `running` ↔ `background` / `suspended` → `terminating` → `terminated` / `failed`. Chame `OGV.lifecycle.ready()` assim que o primeiro frame estiver pronto.
+if (window.OGV) {
+  window.OGV.lifecycle.ready().catch((error) => {
+    status.textContent = `Não foi possível inicializar: ${error.message}`;
+  });
+}
+```
 
-## 10. Renderização e Áudio
-O Runtime suporta HTML5, Canvas 2D, WebGL, WebGPU (quando disponível no navegador) e WebAssembly. Prefira Web Audio API ou arquivos `.ogg`/`.mp3` empacotados localmente e respeite `OGV.audio.getVolume()` e `isMuted()`.
+O exemplo não precisa de permissões. Ao adicionar recursos como saves, declare a permissão usada no manifesto e trate sua recusa. Dentro do pacote, prefira um bundle JavaScript autocontido a imports de módulos que dependam de um servidor. Empacote fontes, imagens e som; o sandbox bloqueia CDNs.
 
-## 11. Responsividade
-Configure `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />`, consulte `OGV.display.getSafeArea()` e suporte layouts portrait e landscape.
+## 3. Validar, testar e inspecionar
 
-## 12. Permissões e Segurança
-O código roda em iframe `sandbox="allow-scripts allow-pointer-lock"` (origem nula, sem `allow-same-origin`) com CSP `connect-src 'none'`. Não carregue scripts externos, não use `eval()` e solicite apenas as permissões necessárias.
+Na pasta que contém `meu-jogo/`:
 
-## 13. Build, Empacotamento e Testes
-A mesma pipeline (`lib/ogv/format/packager.ts`) é usada pela CLI, pelo Developer Center e pelo OGV Studio:
-- `validate` — valida manifesto, arquivos obrigatórios e segurança.
-- `build` — verifica referências relativas em `index.html` e gera saída normalizada.
-- `pack` — gera `.ogv` determinístico e imprime o hash SHA-256.
-- `inspect` — extrai com proteção anti-ZIP bomb e audita integridade CRC-32.
+```bash
+ogv validate ./meu-jogo
+ogv build ./meu-jogo
+ogv test ./meu-jogo
+ogv pack ./meu-jogo --out ./dist/meu-jogo-0.1.0.ogv
+ogv inspect ./dist/meu-jogo-0.1.0.ogv
+```
 
-## 14. Testes em Modo Dev
-Use o Inspetor em `/ogv/developer` (Modo Dev autorizado) ou `ogv test` na CLI para validar o pacote localmente antes de enviar para revisão na OGV Store.
+`build` prepara `.ogv-build/`; `pack` também executa a etapa de build. Mantenha a saída final e os arquivos de CI fora da árvore de entrada. No relatório de `inspect`, confira `valid`, `manifest.id`, `manifest.version`, `mediaReport`, `compatibility`, `securityAlerts` e `sha256`. Registre o SHA-256 do arquivo que realmente será testado e distribuído.
 
-## 15. Publicação, Atualização e CI/CD (`ogv release`)
-1. Crie o registro no Developer Center (`/ogv/developer`) e cadastre sua chave pública Ed25519 em `/ogv/developer/security`.
-2. Gere o par de chaves localmente (nunca commite a chave privada):
-   ```bash
-   ogv release keygen --out .ogv-key.json
-   ```
-3. Valide a nova versão SemVer 2.0.0 e compare com o pacote anterior:
-   ```bash
-   ogv release validate ./dist/meu-jogo-0.2.0.ogv --base ./dist/meu-jogo-0.1.0.ogv
-   ```
-4. Assine o artefato e envie para quarentena com um token CI/CD de escopo restrito (`OGV_TOKEN`):
-   ```bash
-   ogv release sign ./dist/meu-jogo-0.2.0.ogv --key .ogv-key.json
-   ogv release create ./dist/meu-jogo-0.2.0.ogv --upload --app meu-jogo --channel beta --signature ./dist/meu-jogo-0.2.0.ogv.sig.json
-   ```
-5. Submeta para análise administrativa confirmando o prazo estimado:
-   ```bash
-   ogv release submit --app meu-jogo --version-id <versionId> --channel beta --confirm-review-terms
-   ```
-   > **Prazo estimado:** *Seu jogo ou aplicativo será analisado pela equipe administrativa do Vespera. O prazo estimado de análise é de aproximadamente 10 dias úteis.* (Estimativa, não garantia; nenhuma aprovação é automática.)
-6. Acompanhe com `ogv release status` / `history`, promova versões aprovadas sem reconstrução com `ogv release promote --to stable` e gerencie a liberação progressiva com `ogv release rollout`.
+## 4. Abrir e verificar no console
 
-## 16. Solução de problemas
-- **Timeout de inicialização (12s):** verifique se `OGV.lifecycle.ready()` é chamado e se não há erros no console de logs da sessão.
-- **Recurso não encontrado:** use caminhos relativos (`./styles.css`), sem `../` ou `/`.
-- **Erro `RPC_PERMISSION_DENIED`:** adicione a permissão correspondente em `manifest.permissions`.
-- **Requisição bloqueada:** `connect-src 'none'` impede acesso HTTP externo; empacote todos os assets no `.ogv`.
+1. No [Developer Center](https://chatvespera.vercel.app/ogv/developer), encontre **Inspetor & Execução em Modo Dev** e use **Selecionar .ogv / .zip** para abrir `meu-jogo-0.1.0.ogv`.
+2. Confira a inspeção, escolha **Executar em Modo Dev** e verifique se o título atinge o primeiro frame sem timeout.
+3. Pause pelo console, retome, feche e abra novamente. Se houver persistência, confira a recuperação dos dados.
+4. Teste teclado, controle e toque conforme declarado; teste também os formatos de tela que você anunciou.
+5. Se alterar arquivos, gere e selecione o novo artefato. Use IDs distintos para protótipos independentes; não mude o ID para “limpar” um erro de atualização em título já publicado.
 
-## 17. Skills Oficiais para Agentes de IA
-O repositório inclui 11 skills em `docs/ogv/skills/*/SKILL.md` com descoberta seletiva via `lib/ogv/skills/registry.ts` para agentes externos e para o OGV Studio.
+O Modo Dev executa o pacote sem publicá-lo ou instalá-lo na Biblioteca e concede as permissões declaradas para a sessão de preview. Para testar confirmação de permissões e instalação, use **Instalar** no Studio para o projeto em edição ou o fluxo da Loja para uma versão distribuída.
+
+Na abertura direta de `index.html`, a API real de console não existe. Use este modo para iterar na interface, e o Runtime para validar permissões, saves, sandbox e integração com o controle.
+
+## Próximos passos
+
+- [Criar o loop e os estados de um jogo](GAME_DEVELOPMENT.md) ou [montar um aplicativo persistente](APPLICATION_DEVELOPMENT.md).
+- [Ver a referência do SDK](SDK_REFERENCE.md), [todos os comandos](CLI_REFERENCE.md) ou os [exemplos oficiais](https://github.com/brnalemusic/ogv-sdk/tree/main/examples).
+- [Preparar uma submissão à Loja](SECURE_PUBLISHING.md).

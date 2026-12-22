@@ -1,122 +1,94 @@
-# Especificação do Formato `.ogv` (Schema v1)
+# Formato `.ogv` e manifesto v1
 
-> **Versão:** `1.0.0` (estável) · **Extensão:** `.ogv` · **Container:** PKZIP (Store / Deflate, UTF-8)
+Um `.ogv` é um ZIP de arquivos web autocontidos, com `manifest.json` UTF-8 na raiz. O MIME usado na distribuição é `application/vnd.vespera.ogv+zip`. O formato define o conteúdo do artefato; registros de revisão, assinatura do desenvolvedor e metadados de distribuição são contratos separados.
 
-## 1. Visão Geral
+## Manifesto mínimo executável
 
-Um pacote `.ogv` é um arquivo ZIP determinístico contendo um jogo ou aplicativo web autocontido pronto para execução isolada no **OGV Runtime**. Não há dependência do OGV Studio: qualquer desenvolvedor pode criar um `.ogv` manualmente ou usando a CLI oficial (`npm run ogv`).
-
-## 2. Estrutura Mínima
-
-```text
-meu-jogo/
-├── manifest.json       # Obrigatório na raiz
-├── index.html          # Arquivo de entrada declarado em manifest.entry
-├── styles.css
-├── main.js
-└── assets/
-    ├── icon.png        # Obrigatório (manifest.icons.default — PNG 1:1, rec. 512×512)
-    ├── cover.png       # Obrigatório (manifest.covers.landscape — PNG 16:9, rec. 1280×720)
-    └── banner.png      # Obrigatório (manifest.covers.banner — PNG 21:9, rec. 1680×720)
-```
-
-Tipos de arquivo suportados: `.html`, `.css`, `.js`, `.mjs`, `.json`, `.wasm`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.wav`, `.mp3`, `.ogg`, `.m4a`, `.webm`, `.mp4`, `.woff2`, `.ttf`, `.glb`, `.gltf`, `.glsl`, `.wgsl`, `.txt`, `.md`.
-
-Extensões proibidas (bloqueadas com erro crítico): `.exe`, `.dll`, `.so`, `.dylib`, `.bat`, `.cmd`, `.ps1`, `.sh`, `.msi`, `.apk`, `.ipa`, `.dmg`, `.pkg`, `.deb`, `.rpm`.
-
-## 3. Especificação do `manifest.json` (`schemaVersion: 1`)
-
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| `schemaVersion` | `1` | Sim | Versão do schema do manifesto |
-| `id` | `string` | Sim | Identificador único (`3–64`, `[a-z0-9._-]`) |
-| `name` | `string` | Sim | Nome de exibição (`2–80` caracteres) |
-| `description` | `string` | Sim | Descrição clara (`10–2000` caracteres) |
-| `version` | `string` | Sim | Versão SemVer (`X.Y.Z` ou `X.Y.Z-prerelease`) |
-| `developer` | `{ id, name, url? }` | Sim | Dados do desenvolvedor (`url` opcional HTTPS) |
-| `type` | `'game' \| 'application'` | Sim | Entidade de primeira classe |
-| `entry` | `string` | Sim | Caminho relativo `.html` (ex.: `index.html`) |
-| `minRuntimeVersion` | `string` | Sim | Versão SemVer mínima do OGV Runtime (`"0.1.0"`) |
-| `sdkVersion` | `string` | Sim | Versão SemVer do OGV SDK (`"0.1.0"`) |
-| `inputMethods` | `string[]` | Sim | Lista não vazia de `keyboard`, `mouse`, `gamepad`, `touch` |
-| `orientations` | `string[]` | Sim | Lista não vazia de `any`, `landscape`, `portrait` |
-| `permissions` | `string[]` | Sim | Permissões solicitadas (pode ser `[]`) |
-| `icons` | `{ default, maskable? }` | Sim | Caminhos relativos PNG em `assets/` (proporção `1:1`) |
-| `covers` | `{ landscape, banner, portrait? }` | Sim | Caminhos relativos PNG em `assets/` (`landscape` `16:9` e `banner` `21:9` obrigatórios) |
-| `offlineCompatible` | `boolean` | Sim | Indica suporte completo offline |
-| `storageSchemaVersion` | `number` | Não | Inteiro `1–10000` indicando a versão do schema de saves/storage |
-| `minCompatibleSaveVersion` | `number` | Não | Inteiro `1..storageSchemaVersion` indicando a menor versão de save compatível |
-| `graphics` | `object` | Não | `{ webgl?, webgpu?, canvas2d?, wasm?, minFpsTarget? }` |
-| `categories` | `string[]` | Não | Até 5 categorias |
-| `screenshots` | `string[]` | Não | Até 10 capturas PNG `16:9` em `assets/` |
-| `publish` | `object` | Não | `{ license?, tags?, ageRating?: 'L' \| '10' \| '12' \| '14' \| '16' \| '18', releaseNotes?, pricingTier: 'free' }` |
-
-### Imagens obrigatórias da Loja (PNG em `assets/`)
-
-> **Validação estrita (recusa automática):** A CLI (`ogv validate`/`build`/`test`/`pack`), o OGV Studio, o Developer Portal e a API de upload **recusam automaticamente** qualquer pacote `.ogv` que omita uma das imagens obrigatórias, utilize formato diferente de **PNG real** (`IHDR`/`IDAT`/`IEND`), esteja fora de `assets/` ou fora do aspect-ratio exigido.
-
-| Slot | Campo no `manifest.json` | Obrigatório | Pasta / Formato | Proporção (tolerância) | Mínimo | Recomendado | Máximo | Tamanho máx. |
-|------|--------------------------|-------------|-----------------|------------------------|--------|-------------|--------|--------------|
-| Ícone | `icons.default` | Sim | `assets/*.png` | `1:1` (±2%) | `256×256` | `512×512` | `2048×2048` | `2 MiB` |
-| Ícone maskable | `icons.maskable` | Não | `assets/*.png` | `1:1` (±2%) | `256×256` | `512×512` | `2048×2048` | `2 MiB` |
-| Capa horizontal | `covers.landscape` | Sim | `assets/*.png` | `16:9` (±3%) | `640×360` | `1280×720` | `3840×2160` | `5 MiB` |
-| Banner panorâmico | `covers.banner` | Sim | `assets/*.png` | `21:9` (±3%) | `1050×450` | `1680×720` | `3840×1646` | `5 MiB` |
-| Capa vertical | `covers.portrait` | Não | `assets/*.png` | `3:4` (±3%) | `480×640` | `720×960` | `2160×2880` | `5 MiB` |
-| Capturas de tela | `screenshots[i]` | Não | `assets/*.png` | `16:9` (±3%) | `640×360` | `1280×720` | `3840×2160` | `5 MiB` |
-
-Exemplo no `manifest.json`:
+Os caminhos abaixo são relativos à raiz do ZIP e os arquivos precisam existir. `minRuntimeVersion` indica o Runtime exigido; não copie para ele a versão npm do SDK.
 
 ```json
 {
-  "icons": {
-    "default": "assets/icon.png"
-  },
+  "schemaVersion": 1,
+  "id": "meu-estudio.meu-jogo",
+  "name": "Meu Jogo",
+  "description": "Um jogo de exploração com três fases.",
+  "version": "0.1.0",
+  "developer": { "id": "meu-estudio", "name": "Meu Estúdio" },
+  "type": "game",
+  "entry": "index.html",
+  "minRuntimeVersion": "0.1.0",
+  "sdkVersion": "0.1.0",
+  "inputMethods": ["keyboard", "mouse", "gamepad", "touch"],
+  "orientations": ["any"],
+  "permissions": [],
+  "icons": { "default": "assets/icon.png" },
   "covers": {
     "landscape": "assets/cover.png",
     "banner": "assets/banner.png"
   },
-  "screenshots": ["assets/screenshot-1.png"]
+  "offlineCompatible": true
 }
 ```
 
-### Diretórios ignorados automaticamente pelo CLI (`ogv pack`)
-O comando `ogv pack` ignora `node_modules`, `.git`, `.ogv-build` e arquivos `*.ogv` já existentes na raiz.
+## Contrato dos campos
 
-### Permissões válidas
-`storage`, `audio`, `gamepad`, `keyboard`, `notifications`, `fullscreen`, `achievements`, `clipboard-write`.
+| Campo | Validação e impacto |
+| --- | --- |
+| `schemaVersion` | Número `1`. Outros valores são rejeitados. |
+| `id` | 3–64 caracteres de `[a-z0-9._-]`, começando por letra minúscula ou dígito. Deve coincidir com o `packageId` do app de destino. |
+| `name`, `description` | Respectivamente 2–80 e 10–2000 caracteres após trim. |
+| `developer` | Objeto com `id` de 2–64 e `name` de 2–80 caracteres; `url` HTTPS opcional. Descreve autoria, sem conceder acesso no Portal. |
+| `version` | SemVer estrito sem prefixo `v`; observe a [precedência e a imutabilidade](VERSIONING_SPEC.md). |
+| `type` | `game` ou `application`. |
+| `entry` | Caminho seguro para um arquivo `.html`; mantenha-o na raiz para um modelo de resolução simples. |
+| `minRuntimeVersion`, `sdkVersion` | Strings SemVer. A compatibilidade do pacote compara o Runtime atual com `minRuntimeVersion`; `sdkVersion` descreve o SDK alvo. |
+| `inputMethods` | Lista não vazia: `keyboard`, `mouse`, `gamepad`, `touch`. Declare e teste as modalidades que o título usa. |
+| `orientations` | Lista não vazia: `any`, `landscape`, `portrait`. É declaração de suporte, não garantia de bloqueio da orientação pelo navegador. |
+| `permissions` | Lista, inclusive `[]`. Valores: `storage`, `audio`, `gamepad`, `keyboard`, `notifications`, `fullscreen`, `achievements`, `clipboard-write`. Veja quais métodos são protegidos na [referência do SDK](SDK_REFERENCE.md). |
+| `icons`, `covers` | `icons.default`, `covers.landscape` e `covers.banner` obrigatórios; `icons.maskable`, `covers.portrait` opcionais. Todos referenciam PNG em `assets/`. |
+| `offlineCompatible` | Booleano obrigatório. Não habilita rede quando `false` e não instala o console como PWA. |
+| `screenshots` | Lista opcional de caminhos PNG; os primeiros 10 entram no manifesto validado. |
+| `categories` | Opcional; até 5 strings não vazias, de até 32 caracteres após normalização. |
+| `graphics` | Opcional: `canvas2d`, `webgl`, `webgpu`, `wasm` booleanos, `minFpsTarget` numérico arredondado à faixa 15–240. Descrever uma capacidade não garante suporte de hardware. |
+| `storageSchemaVersion`, `minCompatibleSaveVersion` | Opcionais: inteiro de 1–10000 para o schema, e mínimo entre 1 e o schema declarado (ou 1 quando omitido). Veja [migração de saves](SAVE_MIGRATION.md). |
+| `publish` | Opcional: `pricingTier: "free"` é o único aceito; `license` até 64 caracteres; `releaseNotes` até 2000; `tags` até 12 de até 24 caracteres; `ageRating`: `"L"`, `"10"`, `"12"`, `"14"`, `"16"`, `"18"`. |
 
-## 4. Limites de Segurança e Anti-ZIP Bomb
+Campos desconhecidos não fazem parte do manifesto normalizado. A validação pode emitir avisos (por exemplo, jogo sem `gamepad` ou título sem `touch`); separar avisos de erros ajuda a corrigir o artefato certo.
+
+## ZIP, integridade e limites
 
 | Limite | Valor |
-|--------|-------|
-| Tamanho comprimido máximo | `50 MiB` |
-| Tamanho total descomprimido máximo | `150 MiB` |
-| Tamanho máximo por arquivo | `30 MiB` |
-| Máximo de entradas no arquivo | `2000` |
-| Razão máxima de compressão | `100:1` |
-| Comprimento máximo de caminho | `256` caracteres |
+| --- | ---: |
+| Arquivo comprimido | 50 MiB |
+| Total descomprimido | 150 MiB |
+| Entrada individual | 30 MiB |
+| Entradas | 2.000 |
+| Taxa de compressão | 100:1 |
+| Caminho | 256 caracteres |
 
-### Regras de integridade
-- Caminhos normalizados (proibidos `..`, `/`, `\`, letras de drive `C:`, bytes nulos e caracteres de controle).
-- Rejeição automática de links simbólicos UNIX, entradas encriptadas e entradas duplicadas.
-- Verificação CRC-32 por entrada.
-- Timestamp DOS fixo (`1980-01-01`) e ordenação alfabética das entradas para **hash SHA-256 determinístico**.
-- Verificação de compatibilidade SemVer 2.0.0 estrita (`runtimeVersion >= minRuntimeVersion`; sem comparação lexicográfica simples).
+- Caminhos com `/` como separador; sem caminho absoluto, drive Windows, `\`, segmentos vazios, `.` no meio do caminho, `..` ou caracteres de controle. Um `./` inicial é normalizado.
+- O leitor aceita entradas armazenadas ou Deflate; rejeita entradas duplicadas, symlinks, criptografia e executáveis/extensões nativas bloqueadas.
+- CRC-32 verifica cada entrada; SHA-256 identifica os bytes do arquivo inteiro. Um SHA-256 de arquivo inspecionado não implica aprovação nem autoria. Preserve os bytes exatos entre teste, assinatura e entrega.
+- O empacotador ordena entradas, fixa timestamps e pode optar por armazenar sem compressão. Reproduza builds com a mesma versão da ferramenta, os mesmos arquivos e o mesmo ambiente; não conte com um ZIP recriado por outra ferramenta ter o mesmo hash.
+- Os limites acima são do formato. O proxy, o host ou a cota do navegador podem impor limites menores em uploads e instalações.
 
-## 5. Assinatura Ed25519 e Análise Diferencial
+## Compatibilidade com o Runtime
 
-Releases oficiais são vinculadas à identidade permanente do aplicativo (`internalId` + `packageId`) e ao hash SHA-256 imutável do artefato:
-- **Assinatura do desenvolvedor (Ed25519)**: gerada localmente com `ogv release keygen` / `ogv release sign` sobre o payload canônico (`type: 'ogv.release.signature.v1'`, `appInternalId`, `packageId`, `version`, `releaseNumber`, `channel`, `packageSha256`, `manifestSha256`, `developerKeyId`).
-- **Contrassinatura da OGV Trust Authority**: adicionada apenas após revisão administrativa aprovada.
-- **Análise diferencial (`compareOgvPackages`)**: compara arquivos/hashes, manifesto, entrypoint, dependências, APIs, comunicação, schema de storage e alertas de segurança em relação à versão aprovada anterior. Complementa (nunca substitui) a inspeção integral do novo pacote.
+`buildProject()` valida o mapa de arquivos e referências HTML reconhecidas. Não transpila TypeScript, não resolve imports npm e não executa o app. Se usar um bundler, produza uma pasta de distribuição estática antes de `ogv pack` e inclua nela o manifesto e a mídia. Consulte [segurança do Runtime](RUNTIME_SECURITY.md) para resolução de assets, CSP e permissões.
 
-## 6. Empacotamento e Release via CLI
+`inspectOgvPackage()` retorna manifesto normalizado, SHA-256, lista de arquivos, diagnósticos, alertas, compatibilidade e `mediaReport`. `valid: true` não substitui a análise de `securityAlerts`, o teste no console ou a revisão.
 
-```bash
-ogv init ./meu-jogo --id meu-jogo --name "Meu Jogo" --type game --developer "Seu Nome"
-ogv validate ./meu-jogo
-ogv build ./meu-jogo --out ./meu-jogo/.ogv-build
-ogv pack ./meu-jogo --out ./dist/meu-jogo-0.2.0.ogv
-ogv inspect ./dist/meu-jogo-0.2.0.ogv
-ogv release validate ./dist/meu-jogo-0.2.0.ogv --base ./dist/meu-jogo-0.1.0.ogv
+## Uso programático
+
+```js
+import { readFile } from 'node:fs/promises';
+import { inspectOgvPackage } from '@brnalemusic/ogv-sdk/format';
+
+const report = await inspectOgvPackage(await readFile('./dist/meu-jogo-0.1.0.ogv'));
+if (!report.valid || report.securityAlerts.some((alert) => alert.severity === 'critical')) {
+  throw new Error(JSON.stringify(report.errors.length ? report.errors : report.securityAlerts));
+}
+console.log(report.manifest.id, report.manifest.version, report.sha256);
 ```
+
+O ponto de entrada `@brnalemusic/ogv-sdk/format` também exporta `validateOgvManifest`, `validateProjectFiles`, `buildProject`, `packProject`, `createZipArchive`, `extractZipArchive` e as funções de mídia.

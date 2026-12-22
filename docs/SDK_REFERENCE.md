@@ -1,107 +1,117 @@
-# Referência do OGV SDK (`1.0.0`)
+# Referência do SDK do Runtime (`window.OGV`)
 
-> **Status:** `1.0.0` (estável) · Injetado automaticamente em `window.OGV` dentro do **OGV Runtime** (console em beta).
-> Para desenvolvimento standalone fora do Runtime, você pode incluir `<script src="/ogv/sdk/ogv-sdk.js"></script>` (o Runtime ignora/substitui essa tag automaticamente pelo bootstrap autenticado — **não** há conflito com `connect-src 'none'`). Como alternativa, omita a tag e use guards defensivos `window.OGV?.`.
+O console injeta o cliente de `window.OGV` na página de entrada. O [SDK npm](https://github.com/brnalemusic/ogv-sdk) fornece tipos TypeScript, a fábrica de cliente/transport para integrações e CLI; instalar o pacote npm não muda o Runtime hospedado. `OGV.system.getVersion()` informa as versões vistas pela sessão.
 
-## Tipos de Payload Principais
-- `OgvSdkViewport`: `{ width: number; height: number; dpr: number; orientation: 'landscape' | 'portrait' }`
-- `OgvSdkGamepadSnapshot`: `{ index: number; id: string; buttons: number[]; axes: number[] }`
-- `OgvSdkBindings`: `{ confirm: string[]; cancel: string[]; menu: string[]; up: string[]; down: string[]; left: string[]; right: string[] }`
-- `OgvSdkAchievement`: `{ id: string; title: string; description: string; unlockedAt: string }` (retornado por `list()`, que lista apenas conquistas desbloqueadas)
+## Regras de chamada
 
-> **Dica de rate limit:** para leitura contínua de analógicos via `OGV.input.getGamepads()`, limite o polling a `15–30Hz` (ou use `onGamepadAction`, que já normaliza eixos com deadzone/histerese sem consumir cota RPC).
-> **Permissão `audio`:** `OGV.audio.getVolume()`, `isMuted()` e `onVolumeChange()` são leituras passivas que não exigem RPC protegido; declare `audio` no manifesto para transparência ao usuário quando o app reproduzir som.
+- A tabela usa `→` para indicar o tipo de retorno. `Promise<T>` é assíncrono e pode rejeitar: trate a falha onde o usuário pode recuperar a operação.
+- Métodos `on*` inscrevem callbacks e retornam uma função para cancelar a inscrição. Eles não retornam um snapshot inicial; combine com o getter correspondente.
+- Permissões do manifesto precisam ser concedidas. Verifique `permissions.has()` ou solicite uma permissão declarada com `permissions.request()`, quando necessária, e aceite a recusa. Uma permissão do OGV não garante disponibilidade de hardware ou política permissiva no navegador.
+- O [helper standalone](https://brnalemusic.github.io/ogv-sdk/downloads/ogv-sdk.js) é um fallback para debug local. Prévia com helper ou `window.OGV?.` não valida o RPC real, o isolamento ou a persistência de produção.
 
-Todas as chamadas assíncronas trafegam por um `MessageChannel` autenticado com `sessionId`, `appId`, `nonce`, validação de permissões e rate limit (120 chamadas/s; notificações: 3 a cada 10s; payload máx. 1 MiB).
+## `system`: identidade, versões e recursos
 
----
+| Método | Retorno e uso |
+| --- | --- |
+| `getInfo()` | `Promise<SystemInfo>`: `appId`, `appVersion`, `appType`, `runtimeVersion`, `sdkVersion`, `platform`, `offline`, `reducedMotion`. |
+| `getVersion()` | `{ runtime, sdk }`, síncrono. |
+| `isOffline()` | `boolean`, snapshot do host. O sandbox não ganha rede quando retorna `false`. |
+| `getAssetUrl(assetPath)` | URL local ou `null`. Use após o handshake e trate a ausência do recurso. Não persista URLs `blob:` entre sessões. |
+| `readAsset(assetPath)` | `Promise<Uint8Array \| null>`, cópia do arquivo no VFS. Também depende do VFS carregado. |
 
-## `OGV.system`
-- `getInfo(): Promise<OgvSdkSystemInfo>` — retorna `{ runtimeVersion, sdkVersion, appId, appVersion, appType, platform, offline, reducedMotion }`.
-- `getVersion(): { runtime: string; sdk: string }` — versão síncrona.
-- `getAssetUrl(assetPath: string): string | null` — retorna a URL `blob:` local do VFS para um arquivo do pacote.
-- `readAsset(assetPath: string): Promise<Uint8Array | null>` — lê bytes brutos de um asset do pacote (ex.: `.wasm`, `.json`, `.bin`).
-- `isOffline(): boolean` — informa se o dispositivo está offline.
+## `lifecycle`: preparação, suspensão e encerramento
 
-## `OGV.lifecycle`
-- `ready(): Promise<{ ok: boolean }>` — **obrigatório** ao terminar a inicialização. Sem essa chamada o Runtime encerra por timeout (12s).
-- `onPause(cb: () => void): () => void` — disparado na suspensão cooperativa. Pare loops e áudio.
-- `onResume(cb: () => void): () => void` — disparado ao retomar a sessão.
-- `onBeforeExit(cb: () => void): () => void` — última chance para salvar progresso.
-- `onResize(cb: (viewport) => void): () => void` — notifica alterações de largura/altura/orientação.
-- `requestExit(): Promise<{ ok: boolean }>` — solicita fechamento ao Shell.
-- `reportError(message: string, detail?: string): Promise<{ ok: boolean }>` — registra erro nos logs da sessão.
+| Método | Retorno e uso |
+| --- | --- |
+| `ready()` | `Promise<{ ok: boolean }>`; sinalize o primeiro frame utilizável. Timeout do Runtime web: 12 s. |
+| `onPause(cb)`, `onResume(cb)` | Para parar/retomar o loop, áudio, timers e entradas mantidas. |
+| `onBeforeExit(cb)` | Oportunidade de iniciar limpeza durante o encerramento; o host não aguarda uma Promise do callback. Persista durante o uso. |
+| `onResize(cb)` | Callback com `{ width, height, dpr, orientation }`; orientação é `portrait` ou `landscape`. |
+| `requestExit()` | `Promise<{ ok: boolean }>`; pede encerramento ao host. |
+| `reportError(message, detail?)` | `Promise<{ ok: boolean }>`; reporte no log da sessão. Não inclua credenciais ou dados privados. |
 
-## `OGV.input`
-- `getActiveMethod(): 'keyboard' | 'mouse' | 'gamepad' | 'touch'`
-- `onMethodChange(cb): () => void`
-- `getGamepads(): Promise<OgvSdkGamepadSnapshot[]>`
-- `onGamepadAction(cb: (ev: { action, pressed, index }) => void): () => void`
-  - Ações: `'confirm' | 'cancel' | 'menu' | 'up' | 'down' | 'left' | 'right' | 'shoulder_l' | 'shoulder_r'`.
-- `rumble(durationMs: number, intensity?: number, index?: number): Promise<boolean>` — exige permissão **`gamepad`**.
-- `getBindings(): Promise<OgvSdkBindings>`
+## `input`: método ativo, ações e hardware
 
-## `OGV.storage` *(exige permissão `storage`)*
-Armazenamento chave-valor estritamente isolado por `appId` (cota padrão: **4 MiB**).
-- `get(key: string): Promise<string | null>`
-- `set(key: string, value: string): Promise<{ ok: boolean }>`
-- `remove(key: string): Promise<{ ok: boolean }>`
-- `clear(): Promise<{ ok: boolean }>`
-- `keys(): Promise<string[]>`
-- `getQuota(): Promise<{ usageBytes: number; quotaBytes: number }>`
+| Método | Retorno e uso |
+| --- | --- |
+| `getActiveMethod()` | `keyboard`, `mouse`, `gamepad` ou `touch`. |
+| `onMethodChange(cb)` | Callback com o novo método ativo. |
+| `getGamepads()` | `Promise<Array<{ index, id, buttons, axes }>>`; snapshots, com `buttons` e `axes` como `number[]`. |
+| `onGamepadAction(cb)` | Callback com `{ action, pressed, index }`. Ações: `confirm`, `cancel`, `menu`, `up`, `down`, `left`, `right`, `shoulder_l`, `shoulder_r`. |
+| `getBindings()` | `Promise` com listas de strings para `confirm`, `cancel`, `menu`, `up`, `down`, `left`, `right`. |
+| `rumble(durationMs, intensity?, index?)` | `Promise<boolean>`; requer `gamepad`, o controle pode não vibrar. |
 
-## `OGV.saves` *(exige permissão `storage`)*
-Saves estruturados com até **20 slots** por aplicativo, versionamento de schema e backups locais (até 5 por app, preservados em `OGV.storage.clear()`).
-- `saveSlot<T>(slot: string, data: T, meta?: Record<string, unknown> | null): Promise<{ ok: boolean; slot: string }>`
-- `loadSlot<T>(slot: string): Promise<{ slot, data: T, meta, savedAt } | null>`
-- `listSlots(): Promise<Array<{ slot, savedAt, meta }>>`
-- `deleteSlot(slot: string): Promise<{ ok: boolean }>`
-- `getSchemaVersion(): Promise<number>` — retorna a versão atual do schema local (padrão `1`).
-- `setSchemaVersion(version: number): Promise<{ ok: boolean; schemaVersion: number }>` — atualiza o marcador de schema após migração bem-sucedida.
-- `createBackup(label?: string): Promise<OgvSdkSaveBackupMeta>` — cria snapshot local de storage + saves antes de alterações destrutivas.
-- `listBackups(): Promise<OgvSdkSaveBackupMeta[]>` — lista os backups disponíveis para este app.
-- `restoreBackup(backupId: string): Promise<{ ok: boolean; restoredEntries: number; schemaVersion: number }>` — restaura integralmente um backup.
-- `migrate(options: OgvSdkSaveMigrationOptions): Promise<OgvSdkSaveMigrationResult>` — executa etapas ordenadas `fromVersion → toVersion`, gera backup automático (`backupBeforeDestructive !== false`) e realiza rollback automático em caso de erro.
+Veja [entrada e teclado virtual](INPUT.md) para código e comportamento do Shell.
 
-## Exports Programáticos (`@brnalemusic/ogv-sdk/*`)
-- `@brnalemusic/ogv-sdk/semver` — `parseSemver`, `isValidSemver`, `compareSemverStrict`, `sortSemverAsc`, `sortSemverDesc`, `assertVersionStrictlyGreater`, `suggestNextVersion`.
-- `@brnalemusic/ogv-sdk/trust` — `generateEd25519KeyPair`, `signReleaseArtifact`, `verifyReleaseDeveloperSignature`, `countersignReleaseArtifact`, `verifyAuthorityCountersignature`, `signDistributionMetadata`, `verifySignedDistributionMetadata`, `validateRollbackEligibility`.
-- `@brnalemusic/ogv-sdk/diff` — `comparePackageSnapshots`, `compareOgvPackages`, `extractCodeSignals`.
-- `@brnalemusic/ogv-sdk/rollout` — `isValidRolloutPercentage`, `computeDeterministicCohortBucket`, `isCohortEligibleForRollout`, `createInitialRolloutState`, `validateRolloutUpdate`.
+## `storage`: strings por aplicativo
 
-## `OGV.display`
-- `getViewport(): Promise<{ width, height, dpr, orientation }>`
-- `requestFullscreen(): Promise<boolean>` — exige permissão **`fullscreen`**.
-- `exitFullscreen(): Promise<boolean>` — exige permissão **`fullscreen`**.
-- `getSafeArea(): Promise<{ top, right, bottom, left }>`
-- `isReducedMotion(): boolean`
+Todos os métodos requerem `storage`. A cota apresentada por `getQuota()` é de 4 MiB. O RPC tem limite de payload de 1 MiB, portanto não use essa cota como limite de uma única escrita. O armazenamento é local ao navegador e distinto por ID de app. Use chaves não vazias, com até 128 caracteres, e reserve prefixos internos do OGV para o host.
 
-## `OGV.audio`
-- `getVolume(): number` (`0.0` a `1.0`)
-- `isMuted(): boolean`
-- `onVolumeChange(cb: ({ volume, muted }) => void): () => void`
+| Método | Retorno |
+| --- | --- |
+| `get(key)` | `Promise<string \| null>` |
+| `set(key, value)` | `Promise<{ ok: boolean }>`; `value` é string. |
+| `remove(key)`, `clear()` | `Promise<{ ok: boolean }>`; `clear()` limpa dados do app, conquistas e schema corrente, preservando backups de saves. |
+| `keys()` | `Promise<string[]>`; chaves de usuário. |
+| `getQuota()` | `Promise<{ usageBytes: number; quotaBytes: number }>` |
 
-## `OGV.keyboard`
-Integração segura com o teclado virtual do OGV (ideal para controle de videogame).
-- `requestInput(options?: { initialValue?, placeholder?, maxLength?, multiline? }): Promise<{ submitted: boolean; value: string }>`
-- `dismiss(): Promise<{ ok: boolean }>`
+## `saves`: slots, esquema e snapshots
 
-## `OGV.notifications` *(exige permissão `notifications`)*
-- `show(options: { title: string; body?: string; level?: 'info' | 'success' | 'warning' }): Promise<{ ok: boolean }>`
+Todos os métodos requerem `storage`. Use valores serializáveis como JSON. O Runtime limita a 20 slots por app e mantém até 5 backups locais. Veja [procedimento e exemplo de migração](SAVE_MIGRATION.md).
 
-## `OGV.achievements` *(exige permissão `achievements`)*
-- `unlock(id: string, title?: string, description?: string): Promise<{ unlocked, newlyUnlocked, achievement }>`
-- `list(): Promise<OgvSdkAchievement[]>`
-- `isUnlocked(id: string): Promise<boolean>`
+| Método | Retorno (`Promise`) |
+| --- | --- |
+| `saveSlot(slot, data, meta?)` | `{ ok, slot }`; `meta` é objeto ou `null`. |
+| `loadSlot<T>(slot)` | `{ slot, data: T, meta, savedAt }` ou `null`. |
+| `listSlots()` | Array de `{ slot, meta, savedAt }`, sem o conteúdo de cada save. |
+| `deleteSlot(slot)` | `{ ok }` |
+| `getSchemaVersion()` | `number`; padrão `1`. |
+| `setSchemaVersion(version)` | `{ ok, schemaVersion }`; reserve para conclusão de migrações controladas. |
+| `createBackup(label?)`, `listBackups()` | Um backup, ou lista de backups, com `{ backupId, label, schemaVersion, entryCount, createdAt }`. |
+| `restoreBackup(backupId)` | `{ ok, restoredEntries, schemaVersion }`; substitui o conjunto atual capturado, não faz merge. |
+| `migrate(options)` | `{ migrated, fromVersion, toVersion, stepsRun, backupId?, rolledBack?, error? }`. `options` recebe `targetVersion`, `steps`, `backupBeforeDestructive?`, `throwOnError?`. |
 
-## `OGV.permissions`
-- `list(): OgvSdkPermission[]`
-- `has(permission: OgvSdkPermission): boolean`
-- `request(permission: OgvSdkPermission): Promise<boolean>` — somente concede se estiver declarada em `manifest.permissions`.
+## `display`: viewport, safe area e fullscreen
 
-## Códigos de erro RPC comuns
-- `RPC_PERMISSION_DENIED` — permissão não concedida no manifesto/sessão.
-- `RPC_RATE_LIMIT` / `RPC_NOTIFICATION_RATE_LIMIT` — excesso de chamadas.
-- `RPC_PAYLOAD_TOO_LARGE` — payload acima de 1 MiB.
-- `RPC_UNKNOWN_METHOD` — método inexistente ou não autorizado.
-- `RPC_HANDLER_ERROR` — erro interno (ex.: cota de 4 MiB excedida).
+| Método | Retorno e uso |
+| --- | --- |
+| `getViewport()` | `Promise<{ width, height, dpr, orientation }>` |
+| `getSafeArea()` | `Promise<{ top, right, bottom, left }>`; espaçamento em pixels. |
+| `isReducedMotion()` | `boolean`; adapte animações de acordo com a preferência do host. |
+| `requestFullscreen()`, `exitFullscreen()` | `Promise<boolean>`; requerem `fullscreen`. Trate a recusa mesmo com permissão concedida. |
+
+## `audio`: preferências do console
+
+`getVolume() → number`, `isMuted() → boolean`, `onVolumeChange(cb) → unsubscribe`, sendo `cb({ volume, muted })`. A configuração do console é um sinal para ajustar o ganho do próprio áudio do título. Considere política de autoplay, gesto do usuário e pausa.
+
+## `keyboard`: entrada de texto pelo host
+
+- `requestInput(options?) → Promise<{ submitted: boolean; value: string }>`. `options` aceita `initialValue`, `placeholder`, `maxLength`, `multiline`. Confirme `submitted` antes de gravar.
+- `dismiss() → Promise<{ ok: boolean }>` pede encerramento do teclado virtual.
+- Mantenha um input HTML utilizável para teclado, toque e recursos nativos de acessibilidade.
+
+## `notifications`: mensagens no console
+
+`show({ title, body?, level? }) → Promise<{ ok: boolean }>`. Requer `notifications`; `level` é `info`, `success` ou `warning`. Use para eventos significativos; o Runtime limita a três chamadas em 10 segundos. Não é push notification do sistema operacional.
+
+## `achievements`: conquistas locais
+
+Requer `achievements`. `unlock(id, title?, description?) → Promise<{ unlocked, newlyUnlocked, achievement }>`; `list() → Promise<Achievement[]>`; `isUnlocked(id) → Promise<boolean>`. `Achievement` contém `id`, `title`, `description` e `unlockedAt`. Use IDs estáveis e mostre feedback de desbloqueio somente se `newlyUnlocked` for verdadeiro.
+
+## `permissions`: consultar e solicitar
+
+`list() → Permission[]`, `has(permission) → boolean`, `request(permission) → Promise<boolean>`. `list()` e `has()` refletem as concessões conhecidas do cliente. `request` não concede uma permissão ausente do manifesto.
+
+```js
+async function notifyRecord(score) {
+  const ogv = window.OGV;
+  if (!ogv?.permissions.has('notifications')) return;
+  try {
+    await ogv.notifications.show({ title: 'Novo recorde', body: `${score} pontos`, level: 'success' });
+  } catch {
+    // A pontuação já foi registrada; a notificação é opcional.
+  }
+}
+```
+
+No SDK ESM, importe os tipos por `@brnalemusic/ogv-sdk/sdk`. No Vespera, as fontes do contrato são `lib/ogv/sdk/types.ts`, `lib/ogv/security/rpc.ts`, `lib/ogv/runtime/sandbox-bootstrap.ts` e `lib/ogv/runtime/session-manager.ts`.

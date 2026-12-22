@@ -1,47 +1,19 @@
 ---
 name: ogv-packaging
-version: "0.1.0-beta"
-description: Como estruturar, compilar, empacotar, gerar SHA-256 e inspecionar arquivos .ogv via CLI ou API.
-triggers: [empacotar, pack, zip, ogv, cli, build, hash, sha256, inspect]
+description: Valide, empacote e inspecione ZIPs .ogv com a CLI oficial ou a API de formato.
 ---
 
-# Skill: `ogv-packaging`
-
 ## Objetivo
-Gerar pacotes `.ogv` válidos, determinísticos e prontos para instalação local ou envio à OGV Store.
 
-## Condições de utilização
-Use ao empacotar projetos, automatizar builds ou depurar erros de ZIP/manifesto.
+Gerar o artefato instalado e revisado a partir de uma árvore de distribuição limpa.
 
-## Instruções
-1. Certifique-se de que `manifest.json` está na raiz do projeto.
-2. Garanta as 3 imagens PNG obrigatórias dentro de `assets/`: `icon.png` (`1:1`, rec. `512×512`), `cover.png` (`16:9`, rec. `1280×720`) e `banner.png` (`21:9`, rec. `1680×720`).
-3. Remova arquivos desnecessários (`node_modules`, `.git`, arquivos temporários).
-4. Execute `ogv pack <pasta> --out <arquivo.ogv>`.
-5. Guarde o hash SHA-256 exibido pelo comando — ele vincula a integridade do pacote.
-6. Inspecione o artefato final com `ogv inspect <arquivo.ogv>`.
-
-## APIs disponíveis
-- CLI: `npm run ogv -- init | validate | build | pack | inspect`
-- Programática: `createZipArchive`, `extractZipArchive`, `buildProject`, `packProject`, `inspectOgvPackage` (`lib/ogv/format`).
-
-## Exemplos executáveis
-```bash
-npm run ogv -- pack ./examples/ogv-snake --out ./artifacts/ogv/ogv-snake-0.1.0.ogv
-npm run ogv -- inspect ./artifacts/ogv/ogv-snake-0.1.0.ogv
-```
-
-## Restrições
-- Limites: máx. 50 MiB comprimido, 150 MiB descomprimido, 30 MiB por arquivo, 2000 entradas, razão máx. 100:1.
-- Proibido: symlinks, arquivos encriptados, duplicatas, caminhos com `..` ou imagens obrigatórias fora de `assets/*.png` / fora do aspect-ratio exigido.
-
-## Erros comuns
-- Empacotar a pasta-pai em vez da pasta que contém `manifest.json`.
-- Esquecer de atualizar `version` ao gerar nova release.
+1. Empacote a pasta com `manifest.json` na raiz, HTML, assets locais e os PNGs declarados. Remova segredos, temporários e saídas de outros builds da entrada.
+2. Bundling/transpilação vêm antes de `ogv pack`. Use caminhos relativos seguros; evite depender de resolução de módulos via servidor.
+3. Rode `ogv validate <dir>`, `ogv test <dir>`, `ogv pack <dir> --out <arquivo.ogv>` e `ogv inspect <arquivo.ogv>`. No Studio, use as ferramentas equivalentes.
+4. Registre versão e SHA-256 do arquivo final e preserve seus bytes entre teste, assinatura e entrega.
 
 ## Critérios de validação
-- Hash SHA-256 determinístico e `inspectOgvPackage` retornando `valid: true`.
 
-## Referências
-- `docs/OGV_FORMAT_SPEC.md`
-- `skills/ogv-media/SKILL.md`
+Inspeção válida, tamanho/compatibilidade corretos, mídia completa e alertas críticos tratados.
+
+Consulte [Formato](https://chatvespera.vercel.app/ogv/docs?doc=formato-ogv) e [CLI](https://chatvespera.vercel.app/ogv/docs?doc=referencia-da-cli).

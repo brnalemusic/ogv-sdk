@@ -1,0 +1,73 @@
+# Release Management e CI/CD
+
+Este guia automatiza a preparação e submissão de um pacote. Para cadastro, papéis e chaves, veja [Developer Center](DEVELOPER_PORTAL.md). Para aprovação e publicação, veja [publicação e revisão](SECURE_PUBLISHING.md).
+
+## Identificadores usados no fluxo
+
+| Identificador | Uso |
+| --- | --- |
+| `appId` / `packageId` | Identificador do manifesto e da rota do app. Ex.: `meu-app`. |
+| `internalId` / `appInternalId` | ID interno permanente atribuído pelo servidor. Usado na assinatura, associação de tokens e distribuição. |
+| `version` | SemVer público declarado no arquivo. Ex.: `0.2.0`. |
+| `versionId` | ID retornado pelo servidor ao subir o rascunho. Usado para anexar assinatura e acompanhar a revisão. |
+| `releaseNumber` | Sequência do app, atribuída pelo servidor; use o número daquela resposta para assinar. |
+| `packageSha256` / `approvedSha256` | Hash dos bytes enviados e hash aceito pela revisão. |
+| `submission.id` | ID do pedido de revisão. Diferente de `versionId`. |
+
+## Configuração única
+
+1. Crie o app no Portal. Use um token dedicado, com validade e escopos mínimos: `release:create`, `release:submit`, `release:status` para o fluxo abaixo. Guarde-o como `OGV_TOKEN` no cofre do CI.
+2. Cadastre a **chave pública** Ed25519 em **Chaves de Assinatura**. Pode usar a exportação de chave gerada no Portal ou gerar com `ogv release keygen` e registrar o SPKI pela API autenticada de chaves. Use o `keyId` retornado pelo Portal/API (mantenha o prefixo padrão do `keygen`).
+3. Injete a chave privada só no job que assina, como arquivo isolado fora da árvore do projeto ou `OGV_SIGNING_KEY`. Assine antes da aprovação, para que a contrassinatura registre a assinatura de desenvolvedor usada naquela revisão.
+
+## Pipeline: empacotar → registrar rascunho → assinar → submeter
+
+Exemplo Bash com `jq`, variáveis `OGV_TOKEN`, `SIGNING_KEY_FILE` (caminho do arquivo exportado) e `DEVELOPER_UID` (UID da conta responsável pela chave). Escolha e preserve o mesmo canal em `create`, `sign` e `submit`.
+
+```bash
+set -euo pipefail
+export OGV_NO_UPDATE_CHECK=1
+
+APP_ID=meu-app
+CHANNEL=beta
+PACKAGE=./dist/meu-app-0.2.0.ogv
+
+ogv validate ./meu-app
+ogv test ./meu-app
+ogv pack ./meu-app --out "$PACKAGE"
+ogv release validate "$PACKAGE" --json
+
+ogv release create "$PACKAGE" --upload --app "$APP_ID" \
+  --channel "$CHANNEL" --json > ./dist/release-upload.json
+
+VERSION_ID=$(jq -er '.version.id' ./dist/release-upload.json)
+APP_INTERNAL_ID=$(jq -er '.app.internalId' ./dist/release-upload.json)
+RELEASE_NUMBER=$(jq -er '.version.releaseNumber' ./dist/release-upload.json)
+
+ogv release sign "$PACKAGE" --key "$SIGNING_KEY_FILE" \
+  --app-internal-id "$APP_INTERNAL_ID" --release-number "$RELEASE_NUMBER" \
+  --channel "$CHANNEL" --uid "$DEVELOPER_UID" \
+  --upload --app "$APP_ID" --version-id "$VERSION_ID"
+
+ogv release submit --app "$APP_ID" --version-id "$VERSION_ID" \
+  --channel "$CHANNEL" --confirm-review-terms --json
+
+ogv release status --app "$APP_ID" --version-id "$VERSION_ID"
+```
+
+Para atualização, inclua `--base ./baselines/meu-app-anterior.ogv` em `release validate`. O cadastro do rascunho antes de assinar evita adivinhar identificadores ou contador de releases; os valores padrão do comando de assinatura destinam-se a preparação local e não representam necessariamente os dados do servidor.
+
+## Retentativas e auditoria
+
+- Preserve pacote, resposta de upload e IDs entre jobs. Use a mesma `Idempotency-Key` para retry daquela operação e uma nova para outra intenção. A CLI usa chaves padrão derivadas do hash no upload e de app/versão na submissão.
+- Um timeout na CLI não comprova que o servidor descartou o upload. Consulte o histórico antes de criar outro rascunho. Evite uploads concorrentes para o mesmo app.
+- Registre SHA-256, versão, canal, `versionId`, resultado da análise e `submission.id` sem gravar token ou chave privada. Remova segredos transitórios do runner.
+- O escopo `release:validate` existe no cadastro de tokens, mas `ogv release validate` é local e não requer token.
+- Separe a espera pela revisão do job de upload. Nenhum token autoriza revisão administrativa; promova apenas depois de a release estar aprovada e elegível.
+
+```bash
+ogv release history --app "$APP_ID" --limit 10 --json
+ogv release promote --app "$APP_ID" --version-id "$VERSION_ID" --to stable
+```
+
+Confira [canais](RELEASE_CHANNELS.md) e [rollout](ROLLOUT_POLICY.md) antes de promover: a promoção atual inicia com 100% no destino. Use o [guia de diagnóstico](TROUBLESHOOTING.md) para falhas de assinatura, permissão ou integridade.
