@@ -87,6 +87,9 @@ O Modo Dev executa o pacote sem publicá-lo ou instalá-lo na Biblioteca e conce
 
 Na abertura direta de `index.html`, a API real de console não existe. Use este modo para iterar na interface, e o Runtime para validar permissões, saves, sandbox e integração com o controle.
 
+## Acompanhar revisão
+Após submeter, use `ogv release status --app meu-jogo --version-id <versionId>` para consultar o feedback administrativo. Com `--json` (ou saída redirecionada), os campos originais da release permanecem e `reviewByVersion` contém um resumo por ID: `id`, `status`, `reviewerNote`, `updatedAt`, `history` (eventos at/from/to/note), ou null. A submissão mais recente por updatedAt vence. A API atual lista as submissões da conta; o CLI filtra app e versão e omite identificadores pessoais. `reviewLookup: "unavailable"` indica falha na consulta do feedback, não ausência de revisão. Use token com `release:status`.
+
 ## Próximos passos
 
 - [Criar o loop e os estados de um jogo](GAME_DEVELOPMENT.md) ou [montar um aplicativo persistente](APPLICATION_DEVELOPMENT.md).

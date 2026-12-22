@@ -170,6 +170,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     releaseNumber: 17, channel: 'beta', status: 'draft', packageSha256: fixture.sha256, manifest, developerSignature: null };
   let registeredKey;
   let rejectSignature = false;
+  let reviewUnavailable = false;
   let wrongHash = false;
   const server = http.createServer((req, res) => {
     const chunks = [];
@@ -201,6 +202,22 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
       if (req.method === 'POST' && req.url === '/api/ogv/developer/upload') {
         res.statusCode = 201;
         res.end(JSON.stringify({ ok: true, app: {id: 'ogv-snake', internalId: 'ogvapp_real'}, version: remoteVersion }));
+        return;
+      }
+      if (req.method === 'GET' && req.url === '/api/ogv/developer/submissions') {
+        if (reviewUnavailable) {
+          res.statusCode = 403;
+          res.end(JSON.stringify({ error: 'Sem acesso ao feedback.' }));
+          return;
+        }
+        res.end(JSON.stringify({ submissions: [
+          { id: 'other', appId: 'other-app', versionId: 'ver_2', reviewerNote: 'Privado' },
+          { id: 'old', appId: 'ogv-snake', versionId: 'ver_2', status: 'pending_review',
+            reviewerNote: 'Feedback antigo', updatedAt: '2026-12-21T22:00:00Z' },
+          { id: 'sub_1', appId: 'ogv-snake', versionId: 'ver_2', status: 'changes_requested',
+            reviewerNote: 'Melhore a jogabilidade.\nSegunda linha.\u001b\u202e', updatedAt: '2026-12-22T22:00:00Z',
+            history: [{ at: '2026-12-22T22:00:00Z', from: 'pending_review', to: 'changes_requested', note: 'Melhore a jogabilidade.', actorUid: 'private-uid' }] }
+        ] }));
         return;
       }
       if (req.method === 'POST' && req.url === '/api/ogv/developer/submissions') {
@@ -381,8 +398,37 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     assert.ok(calls.some((c) => c.url === '/api/ogv/developer/submissions' && c.idempotencyKey));
 
     // Status & history
-    const stRes = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2'], commonEnv);
+    remoteVersion.status = 'changes_requested';
+    const stRes = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2', '--json'], commonEnv);
     assert.equal(stRes.status, 0, stRes.stderr);
+    const statusPayload = JSON.parse(stRes.stdout);
+    assert.equal(statusPayload.version.status, 'changes_requested');
+    assert.equal(statusPayload.reviewLookup, 'ok');
+    assert.equal(statusPayload.reviewByVersion.ver_2.reviewerNote, 'Melhore a jogabilidade.\nSegunda linha.\u001b\u202e');
+    assert.equal(statusPayload.reviewByVersion.ver_2.history[0].to, 'changes_requested');
+    assert.ok(!stRes.stdout.includes('Privado'));
+    assert.ok(!stRes.stdout.includes('private-uid'));
+    const allStatus = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--json'], commonEnv);
+    assert.equal(allStatus.status, 0, allStatus.stderr);
+    assert.equal(JSON.parse(allStatus.stdout).reviewByVersion.ver_1, null);
+    const ttyPreload = path.join(tmpDir, 'tty.cjs');
+    await fs.writeFile(ttyPreload, 'Object.defineProperty(process.stdout, "isTTY", {value: true});');
+    const humanStatus = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2'],
+      {...commonEnv, NODE_OPTIONS: `--require="${ttyPreload}"`});
+    assert.equal(humanStatus.status, 0, humanStatus.stderr);
+    assert.match(humanStatus.stdout, /Alterações solicitadas/);
+    assert.match(humanStatus.stdout, /Melhore a jogabilidade/);
+    assert.match(humanStatus.stdout, /Histórico/);
+    assert.ok(!humanStatus.stdout.includes('\u001b'));
+    assert.ok(!humanStatus.stdout.includes('\u202e'));
+    assert.ok(!humanStatus.stdout.includes('Feedback antigo'));
+    reviewUnavailable = true;
+    const fallback = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2', '--json'], commonEnv);
+    assert.equal(fallback.status, 0, fallback.stderr);
+    assert.equal(JSON.parse(fallback.stdout).reviewLookup, 'unavailable');
+    assert.equal(JSON.parse(fallback.stdout).version.status, 'changes_requested');
+    assert.match(fallback.stderr, /Não foi possível consultar/);
+    reviewUnavailable = false;
     const histRes = await runBinAsync(['release', 'history', '--app', 'ogv-snake', '--limit', '1', '--json'], commonEnv);
     assert.equal(histRes.status, 0, histRes.stderr);
     assert.equal(JSON.parse(histRes.stdout).count, 1);

@@ -53,7 +53,7 @@ npm install -g @brnalemusic/ogv-sdk
 | `ogv release sign <arquivo.ogv> --key <chave.json> [--upload]` | Assina o artefato com Ed25519 e opcionalmente anexa a assinatura à release no portal. |
 | `ogv release verify <arquivo.ogv> --app <id> --version-id <vid> [--fingerprint <sha256>]` | Verifica a assinatura persistida e o hash do pacote, sem chave privada. |
 | `ogv release submit --app <id> --version-id <vid> --confirm-review-terms` | Envia uma release em quarentena para revisão administrativa (~10 dias úteis estimados). |
-| `ogv release status --app <id> [--version-id <vid>]` | Consulta o status de uma release ou de todos os canais/versões do app. |
+| `ogv release status --app <id> [--version-id <vid>]` | Consulta status, feedback e histórico de revisão da release; use `--json` para automação. |
 | `ogv release history --app <id> [--limit <n>]` | Lista o histórico ordenado por SemVer 2.0.0. |
 | `ogv release cancel --app <id> --version-id <vid>` | Cancela uma submissão ainda não publicada. |
 | `ogv release promote --app <id> --version-id <vid> --to <canal>` | Promove uma release aprovada/contrassinada sem reconstrução (hash idêntico). |

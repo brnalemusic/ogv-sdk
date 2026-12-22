@@ -12,6 +12,7 @@ Enviar uma versão rastreável para revisão e operar sua distribuição pelo fl
    Configuração única: `ogv release keygen --out <caminho-seguro>/chave.json --public-out <caminho-seguro>/publica.json`. Registre apenas o SPKI público no Portal e guarde seu fingerprint em configuração confiável. O token CI/CD não registra chaves; use escopos create/status/submit. Nunca peça a chave privada em chat.
    Antes da submissão, use `ogv release verify <arquivo.ogv> --app <appId> --version-id <versionId> --fingerprint <sha256-da-chave-registrada> --json`. Exija `ok: true` e `fingerprintMatched: true`. Verificação criptográfica não é aprovação ou consulta de revogação da chave.
 3. Envie à revisão com confirmação explícita dos termos. Aproximadamente 10 dias úteis é estimativa; aprovação e publicação são etapas distintas.
+   Consulte `ogv release status --app <appId> --version-id <versionId>` para ler o feedback e histórico mais recentes. Com `--json`, confira `reviewLookup` e `reviewByVersion[versionId].reviewerNote`. Não presuma ausência de feedback quando a consulta estiver indisponível.
 4. Promova o mesmo artefato aprovado sem rebuild. Use rollout para controlar oferta; rollback e revogação seguem o Security Center.
 
 ## Critérios de validação
