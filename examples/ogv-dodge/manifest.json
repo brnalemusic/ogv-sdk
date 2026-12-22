@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "ogv-dodge",
+  "name": "Orbit Dodge",
+  "description": "Minimalist 60fps arcade obstacle-dodge game. Pilot an orbital craft through escalating geometric waves, earn near-miss bonuses, beat your persistent high score, and unlock the 15-second survivor achievement.",
+  "version": "0.1.0",
+  "developer": {
+    "id": "vespera-external-dev",
+    "name": "External Developer"
+  },
+  "type": "game",
+  "entry": "index.html",
+  "minRuntimeVersion": "0.1.0",
+  "sdkVersion": "0.1.0",
+  "inputMethods": ["keyboard", "mouse", "gamepad", "touch"],
+  "orientations": ["any", "landscape", "portrait"],
+  "permissions": ["storage", "achievements"],
+  "icons": {
+    "default": "assets/icon.svg"
+  },
+  "covers": {
+    "landscape": "assets/cover.svg"
+  },
+  "offlineCompatible": true,
+  "graphics": {
+    "canvas2d": true,
+    "minFpsTarget": 60
+  },
+  "categories": ["arcade", "action"],
+  "publish": {
+    "license": "MIT",
+    "tags": ["arcade", "dodge", "minimalist", "orbit", "canvas"],
+    "ageRating": "E",
+    "releaseNotes": "Initial release of Orbit Dodge (0.1.0) for Open Gaming Vespera.",
+    "pricingTier": "free"
+  }
+}

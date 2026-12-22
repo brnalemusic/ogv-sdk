@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OGV Notes</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="side-head">
+        <span>NOTAS</span>
+        <button id="newBtn" type="button">+ Nova</button>
+      </div>
+      <ul id="noteList"></ul>
+    </aside>
+    <section class="editor">
+      <div class="toolbar">
+        <input id="titleInput" type="text" placeholder="Título da nota…" maxlength="64" />
+        <button id="vkBtn" type="button">Teclado OGV</button>
+        <button id="delBtn" type="button" class="danger">Excluir</button>
+      </div>
+      <textarea id="bodyInput" placeholder="Escreva aqui… tudo é salvo automaticamente nos slots locais do OGV."></textarea>
+      <footer class="status">
+        <span id="saveStatus">Pronto</span>
+        <span id="charCount">0 caracteres</span>
+      </footer>
+    </section>
+  </main>
+  <script src="./main.js"></script>
+</body>
+</html>

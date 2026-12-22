@@ -1,0 +1,21 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #09090b; color: #f4f4f6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.wrap { min-height: 100%; display: grid; gap: 20px; padding: 20px; place-content: center; grid-template-columns: minmax(280px, 360px) minmax(220px, 280px); }
+@media (max-width: 680px) { .wrap { grid-template-columns: 1fr; align-content: start; } }
+.calc, .history { background: #0e1016; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 18px; }
+.head, .hist-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 0.16em; color: #7dd3fc; margin-bottom: 14px; }
+.display { background: #07080c; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 16px; text-align: right; min-height: 88px; display: flex; flex-direction: column; justify-content: flex-end; margin-bottom: 14px; overflow: hidden; }
+.expr { font-size: 28px; color: #ffffff; white-space: nowrap; overflow-x: auto; }
+.result { font-size: 13px; color: #7dd3fc; min-height: 18px; margin-top: 4px; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.key { height: 54px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #f4f4f6; font: inherit; font-size: 17px; cursor: pointer; transition: transform 120ms ease, background 120ms ease; }
+.key:hover, .key:focus-visible { background: rgba(56,189,248,0.22); border-color: #38bdf8; outline: none; }
+.key:active { transform: scale(0.96); }
+.key.op { color: #7dd3fc; }
+.key.eq { background: #f4f4f6; color: #09090b; font-weight: 600; grid-column: span 2; }
+.key.warn { color: #fca5a5; }
+.history ul { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.history li { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 8px 10px; font-size: 12px; cursor: pointer; }
+.history li:hover { border-color: rgba(56,189,248,0.4); }
+.history li span { display: block; color: #a1a1aa; font-size: 11px; }
+#clearHist { background: transparent; border: 1px solid rgba(255,255,255,0.14); color: #a1a1aa; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 10px; cursor: pointer; }

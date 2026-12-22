@@ -1,0 +1,99 @@
+name: Release & Publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'VERSION'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@brnalemusic'
+
+      - name: Read VERSION
+        id: ver
+        run: |
+          VER="$(tr -d '[:space:]' < VERSION | sed 's/^v//')"
+          TAG="v${VER}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if echo "$VER" | grep -q '-'; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+          if git ls-remote --tags origin "refs/tags/${TAG}" | grep -q "${TAG}"; then
+            echo "already_released=true" >> "$GITHUB_OUTPUT"
+            echo "Tag ${TAG} já existe no remoto; pulando release."
+          else
+            echo "already_released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install, build & test
+        if: steps.ver.outputs.already_released == 'false'
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+      - name: Commit synced version artifacts if changed
+        if: steps.ver.outputs.already_released == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -m "chore(release): sync ${{ steps.ver.outputs.tag }} [skip ci]"
+            git push origin main
+          fi
+
+      - name: Pack tarball and create GitHub Release
+        if: steps.ver.outputs.already_released == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          PRERELEASE_FLAG=""
+          if [ "${{ steps.ver.outputs.prerelease }}" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          TARBALL="$(npm pack --silent)"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" \
+            $PRERELEASE_FLAG \
+            --title "OGV SDK $TAG" \
+            --generate-notes \
+            "$TARBALL" \
+            browser/ogv-sdk.js \
+            examples/dist/*.ogv
+
+      - name: Publish to GitHub Packages
+        if: steps.ver.outputs.already_released == 'false'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm publish --registry=https://npm.pkg.github.com
+
+      - name: Publish to npmjs (optional when NPM_TOKEN is set)
+        if: steps.ver.outputs.already_released == 'false' && env.NPM_TOKEN != ''
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          npm publish --registry=https://registry.npmjs.org --access=public

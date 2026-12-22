@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OGV SDK Diagnostics</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">OGV · SDK 0.1.0 DIAGNOSTICS</p>
+      <h1>Diagnóstico do Sistema & Entrada</h1>
+    </header>
+    <section class="grid">
+      <div class="card">
+        <h2>Ambiente & Permissões</h2>
+        <pre id="sysInfo">Carregando…</pre>
+      </div>
+      <div class="card">
+        <h2>Entrada & Controles</h2>
+        <p class="meta">Método ativo: <strong id="inputMethod">—</strong></p>
+        <pre id="gamepadState">Nenhum controle detectado.</pre>
+        <div class="actions">
+          <button id="rumbleBtn" type="button">Testar Vibração</button>
+          <button id="kbBtn" type="button">Testar Teclado Virtual</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Testes de APIs Protegidas</h2>
+        <div class="actions">
+          <button id="storageBtn" type="button">Storage & Cota</button>
+          <button id="notifBtn" type="button">Notificação</button>
+          <button id="achBtn" type="button">Conquista</button>
+          <button id="fsBtn" type="button">Tela Cheia</button>
+        </div>
+        <pre id="logOut">Aguardando teste…</pre>
+      </div>
+    </section>
+  </main>
+  <script src="./main.js"></script>
+</body>
+</html>

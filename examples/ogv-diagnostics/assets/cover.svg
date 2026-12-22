@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
+  <rect width="1280" height="720" fill="#09090B"/>
+  <path d="M120 360H420L500 220L620 500L720 300H1160" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="640" y="340" text-anchor="middle" fill="#F4F4F6" font-family="ui-monospace, monospace" font-size="60" letter-spacing="6">SDK DIAGNOSTICS</text>
+  <text x="640" y="400" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="22" letter-spacing="4">INPUT · STORAGE · RPC · LIFECYCLE</text>
+</svg>

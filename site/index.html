@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OGV SDK — Open Gaming Vespera</title>
+    <meta
+      name="description"
+      content="SDK oficial, formato .ogv e CLI global para desenvolver jogos e aplicativos no Open Gaming Vespera."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">
+          <span class="brand-name">OGV SDK</span>
+          <span class="badge"><!-- VERSION:START -->v0.1.0-beta.1<!-- VERSION:END --></span>
+        </div>
+        <nav class="nav">
+          <a href="https://chatvespera.vercel.app/ogv/docs" target="_blank" rel="noreferrer">Docs Oficiais</a>
+          <a href="https://github.com/brnalemusic/ogv-sdk" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/brnalemusic/ogv-sdk/releases" target="_blank" rel="noreferrer">Releases</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>Open Gaming Vespera SDK</h1>
+        <p class="lead">
+          SDK TypeScript/JS, especificação do formato <code>.ogv</code> e CLI global sem dependências para criar,
+          validar, testar e empacotar jogos e apps web.
+        </p>
+
+        <div class="install-box">
+          <code id="install-cmd">npm install -g github:brnalemusic/ogv-sdk</code>
+          <button type="button" data-copy="install-cmd" class="btn-copy">Copiar</button>
+        </div>
+
+        <div class="actions">
+          <a href="downloads/ogv-sdk.js" download class="btn btn-primary">Baixar ogv-sdk.js</a>
+          <a href="https://chatvespera.vercel.app/ogv/docs" target="_blank" rel="noreferrer" class="btn">
+            Documentação OGV
+          </a>
+          <a href="https://github.com/brnalemusic/ogv-sdk/pkgs/npm/ogv-sdk" target="_blank" rel="noreferrer" class="btn">
+            GitHub Packages
+          </a>
+        </div>
+
+        <p class="meta">
+          Beta inicial em produção · Node.js &ge; 20 · Zero dependências de runtime · Licença MIT
+        </p>
+      </section>
+
+      <section class="section">
+        <h2>Comandos da CLI</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Comando</th>
+                <th>Função</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ogv init &lt;dir&gt;</code></td>
+                <td>Cria a estrutura inicial (<code>--id</code>, <code>--name</code>, <code>--type</code>, <code>--developer</code>).</td>
+              </tr>
+              <tr>
+                <td><code>ogv validate &lt;dir&gt;</code></td>
+                <td>Valida manifesto v1, caminhos seguros, permissões e alertas.</td>
+              </tr>
+              <tr>
+                <td><code>ogv build &lt;dir&gt;</code></td>
+                <td>Gera build validado em <code>.ogv-build/</code> (ou <code>--out</code>).</td>
+              </tr>
+              <tr>
+                <td><code>ogv test &lt;dir&gt;</code></td>
+                <td>Checa referências, segurança (<code>eval</code>/CDNs), <code>OGV.lifecycle.ready()</code> e round-trip <code>.ogv</code>.</td>
+              </tr>
+              <tr>
+                <td><code>ogv pack &lt;dir&gt;</code></td>
+                <td>Empacota em arquivo <code>.ogv</code> determinístico com SHA-256.</td>
+              </tr>
+              <tr>
+                <td><code>ogv inspect &lt;arquivo.ogv&gt;</code></td>
+                <td>Inspeciona manifesto, arquivos, CRC-32, hash e compatibilidade.</td>
+              </tr>
+              <tr>
+                <td><code>ogv update [--check]</code></td>
+                <td>Verifica ou instala a versão mais recente publicada no GitHub.</td>
+              </tr>
+              <tr>
+                <td><code>ogv version</code></td>
+                <td>Exibe a versão atual instalada.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Quickstart</h2>
+        <div class="code-block">
+          <pre id="quickstart-cmd">ogv init meu-jogo --type game --name "Meu Jogo"
+ogv validate meu-jogo
+ogv test meu-jogo
+ogv pack meu-jogo --out meu-jogo.ogv
+ogv inspect meu-jogo.ogv</pre>
+          <button type="button" data-copy="quickstart-cmd" class="btn-copy">Copiar</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Downloads diretos</h2>
+        <ul class="download-list">
+          <li>
+            <a href="downloads/ogv-sdk.js" download>ogv-sdk.js</a>
+            <span>Guard standalone para desenvolvimento no navegador</span>
+          </li>
+          <li>
+            <a href="downloads/examples/ogv-snake-0.1.0.ogv" download>ogv-snake-0.1.0.ogv</a>
+            <span>Jogo de referência (Snake)</span>
+          </li>
+          <li>
+            <a href="downloads/examples/ogv-dodge-0.1.0.ogv" download>ogv-dodge-0.1.0.ogv</a>
+            <span>Jogo de referência (Orbit Dodge)</span>
+          </li>
+          <li>
+            <a href="downloads/examples/ogv-calculator-0.1.0.ogv" download>ogv-calculator-0.1.0.ogv</a>
+            <span>App de referência (Calculadora)</span>
+          </li>
+          <li>
+            <a href="downloads/examples/ogv-notes-0.1.0.ogv" download>ogv-notes-0.1.0.ogv</a>
+            <span>App de referência (Bloco de Notas)</span>
+          </li>
+          <li>
+            <a href="downloads/examples/ogv-diagnostics-0.1.0.ogv" download>ogv-diagnostics-0.1.0.ogv</a>
+            <span>App de referência (Diagnóstico SDK &amp; Input)</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="section">
+        <h2>Contribuir e Versionamento</h2>
+        <p class="body-text">
+          O código-fonte, a documentação, as 11 skills oficiais e os exemplos estão abertos em
+          <a href="https://github.com/brnalemusic/ogv-sdk" target="_blank" rel="noreferrer">github.com/brnalemusic/ogv-sdk</a>.
+          A versão de todo o pacote é controlada em uma única linha no arquivo <code>VERSION</code>; ao atualizar, o
+          GitHub Actions publica a release, o artefato no GitHub Packages e o aviso de <code>ogv update</code>.
+        </p>
+        <div class="actions">
+          <a href="https://github.com/brnalemusic/ogv-sdk/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer" class="btn">
+            Guia de Contribuição
+          </a>
+          <a href="https://github.com/brnalemusic/ogv-sdk/issues" target="_blank" rel="noreferrer" class="btn">
+            Issues
+          </a>
+          <a href="https://github.com/brnalemusic/ogv-sdk/pulls" target="_blank" rel="noreferrer" class="btn">
+            Pull Requests
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <span>OGV SDK · <!-- VERSION:START -->v0.1.0-beta.1<!-- VERSION:END --> · Open Gaming Vespera</span>
+      </div>
+    </footer>
+
+    <script>
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = document.getElementById(btn.getAttribute('data-copy'));
+          if (!target || !navigator.clipboard) return;
+          navigator.clipboard.writeText(target.textContent.trim()).then(function () {
+            var orig = btn.textContent;
+            btn.textContent = 'Copiado';
+            setTimeout(function () {
+              btn.textContent = orig;
+            }, 1400);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

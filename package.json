@@ -1,0 +1,71 @@
+{
+  "name": "@brnalemusic/ogv-sdk",
+  "version": "0.1.0-beta.1",
+  "description": "Open Gaming Vespera (OGV) — SDK oficial, especificação .ogv e CLI global (beta inicial)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sdk": {
+      "types": "./dist/sdk/index.d.ts",
+      "import": "./dist/sdk/index.js"
+    },
+    "./format": {
+      "types": "./dist/format/index.d.ts",
+      "import": "./dist/format/index.js"
+    },
+    "./browser": "./browser/ogv-sdk.js"
+  },
+  "bin": {
+    "ogv": "./bin/ogv.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "browser",
+    "docs",
+    "skills",
+    "VERSION",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brnalemusic/ogv-sdk.git"
+  },
+  "homepage": "https://brnalemusic.github.io/ogv-sdk/",
+  "bugs": {
+    "url": "https://github.com/brnalemusic/ogv-sdk/issues"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "keywords": [
+    "ogv",
+    "vespera",
+    "game-sdk",
+    "cli",
+    "html5-games",
+    "packager"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "version:sync": "node scripts/sync-version.mjs",
+    "build": "node scripts/sync-version.mjs && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "pack:check": "npm pack --dry-run"
+  }
+}

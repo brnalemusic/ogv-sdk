@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "ogv-snake",
+  "name": "OGV Snake",
+  "description": "Minimalist obsidian Snake crafted for Open Gaming Vespera (OGV) with Canvas 2D rendering, persistent high score, achievements, cooperative pause, and full keyboard, mouse, gamepad, and touch controls.",
+  "version": "0.1.0",
+  "developer": {
+    "id": "ogv-community",
+    "name": "OGV Developer"
+  },
+  "type": "game",
+  "entry": "index.html",
+  "minRuntimeVersion": "0.1.0",
+  "sdkVersion": "0.1.0",
+  "inputMethods": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "orientations": [
+    "any",
+    "landscape",
+    "portrait"
+  ],
+  "permissions": [
+    "storage",
+    "achievements"
+  ],
+  "icons": {
+    "default": "assets/icon.svg"
+  },
+  "covers": {
+    "landscape": "assets/cover.svg"
+  },
+  "offlineCompatible": true,
+  "graphics": {
+    "canvas2d": true,
+    "minFpsTarget": 60
+  },
+  "categories": [
+    "arcade",
+    "classic"
+  ],
+  "publish": {
+    "license": "MIT",
+    "tags": [
+      "snake",
+      "arcade",
+      "minimalist",
+      "obsidian"
+    ],
+    "ageRating": "L",
+    "releaseNotes": "Initial 0.1.0 release with persistent high score, First Bite and Score 10 achievements, cooperative lifecycle pause/resume, and adaptive multi-input support.",
+    "pricingTier": "free"
+  }
+}

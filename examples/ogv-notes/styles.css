@@ -1,0 +1,18 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #09090b; color: #f4f4f6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.layout { height: 100%; display: grid; grid-template-columns: 240px 1fr; }
+@media (max-width: 680px) { .layout { grid-template-columns: 1fr; grid-template-rows: 170px 1fr; } }
+.sidebar { border-right: 1px solid rgba(255,255,255,0.08); background: #0c0d12; padding: 14px; overflow-y: auto; }
+@media (max-width: 680px) { .sidebar { border-right: 0; border-bottom: 1px solid rgba(255,255,255,0.08); } }
+.side-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 0.2em; color: #7dd3fc; margin-bottom: 12px; }
+button { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #f4f4f6; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 11px; cursor: pointer; }
+button:hover { border-color: #38bdf8; }
+button.danger { color: #fca5a5; }
+#noteList { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+#noteList li { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); cursor: pointer; font-size: 12px; }
+#noteList li.active { border-color: #38bdf8; background: rgba(10,85,152,0.28); }
+.editor { display: flex; flex-direction: column; min-height: 0; }
+.toolbar { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); align-items: center; }
+#titleInput { flex: 1; background: transparent; border: 0; color: #ffffff; font: inherit; font-size: 16px; outline: none; min-width: 0; }
+#bodyInput { flex: 1; background: #09090b; color: #e4e4e7; border: 0; padding: 18px; font: inherit; font-size: 14px; line-height: 1.65; resize: none; outline: none; }
+.status { display: flex; justify-content: space-between; padding: 8px 16px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 11px; color: #71717a; }

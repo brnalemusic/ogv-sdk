@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#09090B" />
+    <title>Orbit Dodge</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="viewport" id="viewport">
+      <canvas id="game-canvas" aria-label="Orbit Dodge playfield"></canvas>
+
+      <header class="hud" id="hud" aria-live="polite">
+        <div class="hud-group">
+          <div class="hud-metric">
+            <span class="hud-label">SCORE</span>
+            <span class="hud-value" id="hud-score">0</span>
+          </div>
+          <div class="hud-metric hud-metric-muted">
+            <span class="hud-label">BEST</span>
+            <span class="hud-value" id="hud-best">0</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <span class="hud-chip" id="hud-time">0.0s</span>
+          <span class="hud-chip hud-chip-accent" id="hud-tier">TIER 1</span>
+        </div>
+
+        <div class="hud-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-pause"
+            aria-label="Pause game"
+            title="Pause (P / Esc)"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+              <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="toast" id="achievement-toast" role="status" aria-live="polite" hidden>
+        <span class="toast-dot" aria-hidden="true"></span>
+        <div class="toast-body">
+          <span class="toast-kicker">ACHIEVEMENT UNLOCKED</span>
+          <span class="toast-title" id="toast-title">Orbital Survivor</span>
+        </div>
+      </div>
+
+      <section class="overlay" id="overlay-title" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+        <div class="panel">
+          <p class="eyebrow">OPEN GAMING VESPERA</p>
+          <h1 class="title" id="title-heading">ORBIT DODGE</h1>
+          <p class="subtitle">Weave through geometric waves. Graze shards for bonus points.</p>
+
+          <div class="stat-strip">
+            <div class="stat-cell">
+              <span class="stat-label">BEST SCORE</span>
+              <span class="stat-value" id="title-best">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">GOAL</span>
+              <span class="stat-value stat-accent" id="title-badge">15s SURVIVOR</span>
+            </div>
+          </div>
+
+          <button type="button" class="primary-btn" id="btn-start">PLAY</button>
+          <p class="control-hint" id="hint-title">WASD / Arrows to move · P to pause</p>
+        </div>
+      </section>
+
+      <section class="overlay" id="overlay-paused" role="dialog" aria-modal="true" aria-labelledby="paused-heading" hidden>
+        <div class="panel panel-compact">
+          <p class="eyebrow">SESSION SUSPENDED</p>
+          <h2 class="heading" id="paused-heading">PAUSED</h2>
+          <div class="btn-stack">
+            <button type="button" class="primary-btn" id="btn-resume">RESUME</button>
+            <button type="button" class="secondary-btn" id="btn-restart-paused">RESTART</button>
+          </div>
+          <p class="control-hint" id="hint-paused">Press Space or P to resume</p>
+        </div>
+      </section>
+
+      <section class="overlay" id="overlay-gameover" role="dialog" aria-modal="true" aria-labelledby="gameover-heading" hidden>
+        <div class="panel">
+          <p class="eyebrow" id="gameover-eyebrow">SIGNAL LOST</p>
+          <h2 class="heading" id="gameover-heading">GAME OVER</h2>
+
+          <div class="stat-grid">
+            <div class="stat-cell">
+              <span class="stat-label">SCORE</span>
+              <span class="stat-value" id="over-score">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">BEST</span>
+              <span class="stat-value stat-accent" id="over-best">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">TIME</span>
+              <span class="stat-value" id="over-time">0.0s</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">GRAZES</span>
+              <span class="stat-value" id="over-grazes">0</span>
+            </div>
+          </div>
+
+          <button type="button" class="primary-btn" id="btn-restart">PLAY AGAIN</button>
+          <p class="control-hint" id="hint-gameover">Press Space or Enter to restart</p>
+        </div>
+      </section>
+
+      <div class="touch-pad" id="touch-pad" aria-label="Touch directional controls" hidden>
+        <button type="button" class="pad-btn pad-up" data-dir="up" aria-label="Move up">▲</button>
+        <button type="button" class="pad-btn pad-left" data-dir="left" aria-label="Move left">◀</button>
+        <button type="button" class="pad-btn pad-right" data-dir="right" aria-label="Move right">▶</button>
+        <button type="button" class="pad-btn pad-down" data-dir="down" aria-label="Move down">▼</button>
+      </div>
+    </main>
+
+    <script src="./main.js"></script>
+  </body>
+</html>

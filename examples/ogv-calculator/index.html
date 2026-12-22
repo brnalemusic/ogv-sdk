@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OGV Calculator</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <section class="calc" aria-label="Calculadora">
+      <header class="head">
+        <span>OGV · CALCULATOR</span>
+        <span id="mode">READY</span>
+      </header>
+      <div class="display">
+        <div id="expr" class="expr">0</div>
+        <div id="result" class="result"></div>
+      </div>
+      <div id="keys" class="keys"></div>
+    </section>
+    <aside class="history">
+      <div class="hist-head">
+        <span>Histórico</span>
+        <button id="clearHist" type="button">Limpar</button>
+      </div>
+      <ul id="histList"></ul>
+    </aside>
+  </main>
+  <script src="./main.js"></script>
+</body>
+</html>
