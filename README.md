@@ -1,6 +1,6 @@
-# OGV SDK — <!-- VERSION:START -->v0.3.1-beta.1<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v1.0.0<!-- VERSION:END -->
 
-> **Beta inicial em produção.** O Open Gaming Vespera (OGV) está em evolução ativa antes da versão `1.0`. APIs, CLI e formato `.ogv` já são funcionais e prontos para uso real.
+> **SDK estável (`v1.0.0`).** APIs, CLI, formato `.ogv`, validação de mídia PNG e assinatura Ed25519 estão estáveis para uso em produção. O **console Open Gaming Vespera** permanece em fase **beta**.
 
 SDK oficial em TypeScript/JavaScript, especificação do formato `.ogv` e CLI global (`ogv`) para criar, validar, compilar, testar e empacotar jogos e aplicativos do **Open Gaming Vespera**.
 
@@ -21,7 +21,7 @@ npm install -g github:brnalemusic/ogv-sdk
 Para instalar uma tag específica:
 
 ```bash
-npm install -g github:brnalemusic/ogv-sdk#v0.1.0-beta.1
+npm install -g github:brnalemusic/ogv-sdk#v1.0.0
 ```
 
 Também disponível via **GitHub Packages** como `@brnalemusic/ogv-sdk`:
@@ -126,7 +126,7 @@ Download direto: https://brnalemusic.github.io/ogv-sdk/downloads/ogv-sdk.js
 
 A versão do repositório inteiro é controlada pelo arquivo [`VERSION`](VERSION).
 
-1. Edite apenas a linha em `VERSION` (ex.: `0.1.0-beta.2`).
+1. Edite apenas a linha em `VERSION` (ex.: `1.0.1`).
 2. Faça push na `main` (ou rode `npm run build` localmente).
 3. O script `scripts/sync-version.mjs` sincroniza `package.json`, `src/version.ts`, `browser/ogv-sdk.js`, `site/version.json`, `site/index.html`, `site/downloads/ogv-sdk.js` e `README.md`.
 4. O workflow `.github/workflows/release.yml` cria a tag/Release no GitHub (com artefatos) e publica `@brnalemusic/ogv-sdk` no GitHub Packages.

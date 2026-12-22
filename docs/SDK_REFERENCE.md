@@ -1,6 +1,6 @@
-# Referência do OGV SDK (`0.2.0-beta.1`)
+# Referência do OGV SDK (`1.0.0`)
 
-> **Status:** `0.2.0-beta.1` · Injetado automaticamente em `window.OGV` dentro do **OGV Runtime**.
+> **Status:** `1.0.0` (estável) · Injetado automaticamente em `window.OGV` dentro do **OGV Runtime** (console em beta).
 > Para desenvolvimento standalone fora do Runtime, você pode incluir `<script src="/ogv/sdk/ogv-sdk.js"></script>` (o Runtime ignora/substitui essa tag automaticamente pelo bootstrap autenticado — **não** há conflito com `connect-src 'none'`). Como alternativa, omita a tag e use guards defensivos `window.OGV?.`.
 
 ## Tipos de Payload Principais

@@ -1,6 +1,6 @@
 # Especificação do Formato `.ogv` (Schema v1)
 
-> **Versão:** `0.2.0-beta.1` · **Extensão:** `.ogv` · **Container:** PKZIP (Store / Deflate, UTF-8)
+> **Versão:** `1.0.0` (estável) · **Extensão:** `.ogv` · **Container:** PKZIP (Store / Deflate, UTF-8)
 
 ## 1. Visão Geral
 

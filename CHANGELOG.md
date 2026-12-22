@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [1.0.0] — 2026-12-22
+
+### Estável (saída de beta)
+- **@brnalemusic/ogv-sdk agora é estável (`1.0.0`).** O console Open Gaming Vespera permanece em fase beta.
+- APIs do SDK (`window.OGV`), CLI global (`ogv`), formato `.ogv` v1, validação obrigatória de PNGs (`1:1`, `16:9`, `21:9`), Release Management, assinatura Ed25519 e skills (incluindo `ogv-media`) promovidos para versão estável.
+- Documentação (`README.md`, `GETTING_STARTED.md`, `OGV_FORMAT_SPEC.md`, `SDK_REFERENCE.md`) e site atualizados para refletir o status estável do SDK e beta do console.
+
 ## [0.3.1-beta.1] — 2026-12-22
 
 ### Adicionado

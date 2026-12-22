@@ -1,6 +1,6 @@
-# Guia do Desenvolvedor OGV (`0.2.0-beta.1`)
+# Guia do Desenvolvedor OGV (`SDK 1.0.0`)
 
-> **Aviso de versão:** O **Open Gaming Vespera (OGV)** está em **fase beta em produção (`0.2.0-beta.1`)**. O SDK, o formato `.ogv`, o Runtime, o Release Management e a CLI funcionam de ponta a ponta, mas ainda **não** representam a versão final `1.0`.
+> **Status:** o **OGV SDK (`1.0.0`)** é **estável** (formato `.ogv`, CLI, validação de imagens PNG, Release Management e assinatura Ed25519). O **console Open Gaming Vespera (OGV)** permanece em **fase beta**.
 
 ## 1. Introdução
 O OGV é o subsistema operacional de jogos e aplicativos do Vespera (`/ogv`). Ele executa pacotes `.ogv` em um sandbox de origem opaca no navegador, com suporte a teclado, mouse, controle de videogame e touch.
