@@ -90,7 +90,13 @@ async function apiFetchJson(url, options) {
         headers['Content-Type'] = options.contentType;
     }
     try {
-        const res = await fetch(url, {
+        const endpoint = new URL(url);
+        const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname);
+        if (endpoint.username || endpoint.password || (endpoint.protocol !== 'https:' && !(endpoint.protocol === 'http:' && loopback))) {
+            return { ok: false, status: 0, data: null, error: 'Use HTTPS para a API OGV; HTTP permitido apenas para testes locais.' };
+        }
+        const res = await fetch(endpoint, {
+            redirect: 'error',
             method: options.method,
             headers,
             body: options.body,
@@ -106,12 +112,16 @@ async function apiFetchJson(url, options) {
         }
         if (!res.ok) {
             const errObj = parsed;
-            const detail = errObj?.error ?? (text.slice(0, 240) || `HTTP ${res.status}`);
+            const cleanError = (value) => {
+                const clean = String(value ?? '').replace(/[\p{Cc}\p{Cf}]/gu, ' ');
+                return options.token ? clean.split(options.token).join('[TOKEN REDIGIDO]') : clean;
+            };
+            const detail = cleanError(errObj?.error ?? (text.slice(0, 240) || `HTTP ${res.status}`));
             return {
                 ok: false,
                 status: res.status,
                 data: parsed,
-                error: errObj?.code ? `${detail} (${errObj.code})` : detail,
+                error: errObj?.code ? `${detail} (${cleanError(errObj.code)})` : detail,
             };
         }
         return { ok: true, status: res.status, data: parsed };
@@ -137,15 +147,23 @@ async function loadSigningKey(flags) {
     else {
         throw new Error('Informe a chave privada via --key <arquivo.json> ou variável de ambiente OGV_SIGNING_KEY.');
     }
-    const parsed = JSON.parse(rawJson);
-    if (!parsed.keyId || !parsed.publicKeySpkiBase64 || !parsed.privateKeyPkcs8Base64) {
+    let parsed;
+    try {
+        parsed = JSON.parse(rawJson);
+    }
+    catch {
+        throw new Error('Arquivo/segredo de assinatura não contém JSON válido.');
+    }
+    if (!parsed || typeof parsed.keyId !== 'string' || !parsed.keyId ||
+        typeof parsed.publicKeySpkiBase64 !== 'string' || !parsed.publicKeySpkiBase64 ||
+        typeof parsed.privateKeyPkcs8Base64 !== 'string' || !parsed.privateKeyPkcs8Base64) {
         throw new Error('Arquivo de chave inválido: campos obrigatórios keyId, publicKeySpkiBase64, privateKeyPkcs8Base64.');
     }
     return parsed;
 }
 /** Read authoritative persisted metadata before signing, never guess IDs or sequence numbers. */
-async function signAndAttachRelease(options) {
-    const { server, token, appId, versionId, key, manifest, packageSha256 } = options;
+async function readReleaseForVerification(options) {
+    const { server, token, appId, versionId, manifest, packageSha256 } = options;
     const url = `${server}/api/ogv/developer/apps/${encodeURIComponent(appId)}/releases/${encodeURIComponent(versionId)}`;
     const status = await apiFetchJson(url, { method: 'GET', token });
     const version = status.data?.version;
@@ -175,8 +193,16 @@ async function signAndAttachRelease(options) {
         channel: version.channel,
         packageSha256,
         manifestSha256: await sha256HexOfString(JSON.stringify(version.manifest)),
-        developerKeyId: key.keyId,
     };
+    return { url, version, payload };
+}
+async function signAndAttachRelease(options) {
+    const { key, token, versionId, packageSha256 } = options;
+    const result = await readReleaseForVerification(options);
+    const { url, version } = result;
+    const payload = { ...result.payload, developerKeyId: key.keyId };
+    if (version.revoked || version.status === 'revoked')
+        throw new Error('A release está revogada.');
     if (version.developerSignature) {
         const existing = version.developerSignature;
         if (existing.keyId === key.keyId) {
@@ -187,6 +213,9 @@ async function signAndAttachRelease(options) {
                 return { signature: existing, remote: version };
         }
         throw new Error('A release já contém outra assinatura ou uma assinatura inválida; não será sobrescrita automaticamente.');
+    }
+    if (!['draft', 'changes_requested', 'pending_review', 'in_review'].includes(version.status)) {
+        throw new Error('A release não está em estado apropriado para anexar uma assinatura; crie uma nova release.');
     }
     const signature = await signReleaseArtifact(payload, key.privateKeyPkcs8Base64, {
         keyId: key.keyId,
@@ -208,16 +237,24 @@ async function signAndAttachRelease(options) {
         remote.developerSignature?.payloadSha256 !== signature.payloadSha256) {
         throw new Error(`Assinatura não confirmada (HTTP ${attach.status}): ${attach.error ?? 'resposta inválida'}`);
     }
-    return { signature, remote };
+    const confirmed = await readReleaseForVerification(options);
+    const confirmedSignature = confirmed.version.developerSignature;
+    const confirmedCheck = confirmedSignature && await verifyReleaseDeveloperSignature({ ...confirmed.payload, developerKeyId: key.keyId }, confirmedSignature, { expectedPublicKeySpkiBase64: key.publicKeySpkiBase64 });
+    if (!confirmedCheck?.valid || confirmedSignature?.keyId !== key.keyId ||
+        confirmedSignature?.signatureBase64 !== signature.signatureBase64) {
+        throw new Error('A assinatura persistida não corresponde à assinatura enviada.');
+    }
+    return { signature, remote: confirmed.version };
 }
 export function printReleaseUsage() {
     console.log(`OGV Release Management CLI
 
 Uso:
-  ogv release keygen [--out <chave.json>] [--prefix ogvkey]
+  ogv release keygen [--out <chave.json>] [--public-out <publica.json>] [--prefix ogvkey]
   ogv release create <dir-ou-ogv> [--app <appId>] [--channel stable|beta|alpha] [--notes <texto>] [--signature <sig.json> | --key <chave.json> | --sign] [--out <arquivo.ogv>] [--upload] [--local] [--server <url>] [--token <tok>] [--idempotency-key <key>] [--json]
   ogv release validate <dir-ou-ogv> [--base <anterior.ogv>] [--runtime <ver>] [--json]
   ogv release sign <arquivo.ogv> [--key <chave.json>] [--app-internal-id <id>] [--release-number <n>] [--channel stable|beta|alpha] [--uid <uid>] [--out <arquivo.sig.json>] [--upload --app <appId> --version-id <versionId>] [--server <url>] [--token <tok>] [--json]
+  ogv release verify <arquivo.ogv> --app <appId> --version-id <versionId> [--fingerprint <sha256>] [--server <url>] [--token <tok>] [--json]
   ogv release submit --app <appId> --version-id <versionId> [--channel stable|beta|alpha] [--rollout <pct>] [--confirm-review-terms] [--critical-justification <texto>] [--idempotency-key <key>] [--server <url>] [--token <tok>] [--json]
   ogv release status --app <appId> [--version-id <versionId>] [--server <url>] [--token <tok>] [--json]
   ogv release history --app <appId> [--limit <n>] [--server <url>] [--token <tok>] [--json]
@@ -247,7 +284,14 @@ export async function runReleaseCommand(positionals, flags) {
         const pair = await generateEd25519KeyPair(prefix);
         const outFile = path.resolve(getStringFlag(flags, 'out') ?? `${pair.keyId}.json`);
         await fs.mkdir(path.dirname(outFile), { recursive: true });
-        await fs.writeFile(outFile, `${JSON.stringify(pair, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
+        await fs.writeFile(outFile, `${JSON.stringify(pair, null, 2)}\n`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+        const publicPath = getStringFlag(flags, 'public-out');
+        if (publicPath) {
+            await fs.mkdir(path.dirname(path.resolve(publicPath)), { recursive: true });
+            await fs.writeFile(path.resolve(publicPath), `${JSON.stringify({
+                keyId: pair.keyId, fingerprint: pair.fingerprint, publicKeySpkiBase64: pair.publicKeySpkiBase64,
+            }, null, 2)}\n`, { encoding: 'utf8', flag: 'wx' });
+        }
         const summary = {
             ok: true,
             keyFile: outFile,
@@ -598,6 +642,50 @@ export async function runReleaseCommand(positionals, flags) {
             console.log(`  payloadSha256: ${signature.payloadSha256}`);
         }
         return 0;
+    }
+    // Remote verification is read-only and never requires the private key.
+    if (subcommand === 'verify') {
+        const appId = getStringFlag(flags, 'app');
+        const versionId = getStringFlag(flags, 'version-id');
+        const fingerprint = getStringFlag(flags, 'fingerprint')?.toLowerCase();
+        if (!target || !appId || !versionId || !token || (flags.fingerprint && !/^[a-f0-9]{64}$/.test(fingerprint ?? ''))) {
+            console.error('Erro: informe pacote .ogv, --app, --version-id, OGV_TOKEN e, opcionalmente, fingerprint SHA-256 de 64 dígitos.');
+            return 1;
+        }
+        try {
+            const inspection = await inspectOgvPackage(new Uint8Array(await fs.readFile(path.resolve(target))));
+            if (!inspection.valid || !inspection.manifest)
+                throw new Error('Pacote .ogv inválido.');
+            const { version, payload } = await readReleaseForVerification({
+                server, token, appId, versionId, manifest: inspection.manifest, packageSha256: inspection.sha256,
+            });
+            if (version.revoked || version.status === 'revoked')
+                throw new Error('A release está revogada.');
+            const signature = version.developerSignature;
+            if (!signature)
+                throw new Error('A release não possui assinatura do desenvolvedor.');
+            const verified = await verifyReleaseDeveloperSignature({ ...payload, developerKeyId: signature.keyId }, signature);
+            if (!verified.valid || (fingerprint && fingerprint !== signature.keyFingerprint.toLowerCase())) {
+                throw new Error(verified.reason ?? 'Fingerprint não corresponde à chave pública esperada.');
+            }
+            const summary = { ok: true, appId, versionId, packageSha256: inspection.sha256,
+                fingerprint: signature.keyFingerprint, fingerprintMatched: Boolean(fingerprint),
+                keyRevocationChecked: false, status: version.status };
+            if (asJson)
+                outputJson(summary);
+            else {
+                console.log(`[ogv release verify] Assinatura Ed25519 válida para ${appId}/${versionId} e hash do pacote.`);
+                console.log(`  Fingerprint: ${signature.keyFingerprint}`);
+                if (!fingerprint)
+                    console.log('  Sem fingerprint esperado; identidade da chave não foi confirmada independentemente.');
+                console.log('  A revogação da chave não foi consultada; revisão administrativa e contrassinatura continuam obrigatórias.');
+            }
+            return 0;
+        }
+        catch (err) {
+            console.error(`[ogv release verify] ${err instanceof Error ? err.message : String(err)}`);
+            return 1;
+        }
     }
     // Remote commands require token
     if (!token) {

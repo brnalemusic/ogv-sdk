@@ -18,6 +18,7 @@ Este guia automatiza a preparação e submissão de um pacote. Para cadastro, pa
 
 1. Crie o app no Portal. Use um token dedicado, com validade e escopos mínimos: `release:create`, `release:submit`, `release:status` para o fluxo abaixo. Guarde-o como `OGV_TOKEN` no cofre do CI.
 2. Cadastre a **chave pública** Ed25519 em **Chaves de Assinatura**. Pode usar a exportação de chave gerada no Portal ou gerar com `ogv release keygen` e registrar o SPKI pela API autenticada de chaves. Use o `keyId` retornado pelo Portal/API (mantenha o prefixo padrão do `keygen`).
+   Exemplo de geração local: `ogv release keygen --out /caminho-seguro/chave.json --public-out /caminho-seguro/publica.json`. Registre apenas o campo `publicKeySpkiBase64` do arquivo público no Portal. A CLI nunca sobrescreve uma chave existente. Guarde o fingerprint retornado em configuração de confiança, separado do artefato.
 3. Injete a chave privada só no job que assina, como arquivo isolado fora da árvore do projeto ou `OGV_SIGNING_KEY`. Assine antes da aprovação, para que a contrassinatura registre a assinatura de desenvolvedor usada naquela revisão.
 
 ## Pipeline: empacotar → registrar rascunho → assinar → submeter
@@ -42,6 +43,10 @@ ogv release create "$PACKAGE" --upload --app "$APP_ID" \
 
 VERSION_ID=$(jq -er 'select(.signed == true) | .version.id' ./dist/release-upload.json)
 
+# FINGERPRINT é o SHA-256 da chave pública registrada, obtido de fonte confiável.
+ogv release verify "$PACKAGE" --app "$APP_ID" --version-id "$VERSION_ID" \
+  --fingerprint "$FINGERPRINT" --json
+
 ogv release submit --app "$APP_ID" --version-id "$VERSION_ID" \
   --channel "$CHANNEL" --confirm-review-terms --json
 
@@ -60,6 +65,8 @@ ogv release sign "$PACKAGE" --key "$SIGNING_KEY_FILE" \
 ```
 
 O comando usa o ID interno, número da release, canal e manifesto persistido obtidos do servidor. Divergências no SHA-256, metadados ou assinatura não confirmada retornam erro. Se a assinatura falhar após o upload, o rascunho fica em quarentena: recupere o `versionId` indicado e corrija a chave antes de submeter; não há fallback para declarar um upload sem assinatura como assinado.
+
+`release verify` é somente leitura: valida o hash e a assinatura Ed25519 retornada pela API em relação ao exato manifesto persistido. Não precisa da chave privada. Sem `--fingerprint` valida integridade criptográfica, mas não identifica a chave de forma independente. Essa consulta não verifica revogação da chave, aprovação ou contrassinatura; continue respeitando o Security Center. Use HTTPS para o servidor real; a CLI rejeita redirecionamentos e HTTP externo.
 
 ## Retentativas e auditoria
 

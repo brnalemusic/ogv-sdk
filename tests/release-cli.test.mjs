@@ -68,11 +68,18 @@ test('ogv release keygen, sign e verify + detecção de pacote adulterado', asyn
   const ogvV2 = path.join(root, 'examples', 'dist', 'ogv-snake-0.2.0.ogv');
 
   try {
-    const keyRes = runBin(['release', 'keygen', '--out', keyFile, '--json']);
+    const publicFile = path.join(tmpDir, 'public.json');
+    const keyRes = runBin(['release', 'keygen', '--out', keyFile, '--public-out', publicFile, '--json']);
     assert.equal(keyRes.status, 0, keyRes.stderr);
     const keySummary = JSON.parse(keyRes.stdout);
     assert.equal(keySummary.ok, true);
     assert.ok(keySummary.keyId.startsWith('ogvkey_'));
+    assert.equal(JSON.parse(await fs.readFile(publicFile, 'utf8')).fingerprint, keySummary.fingerprint);
+    assert.ok(!(await fs.readFile(publicFile, 'utf8')).includes('privateKeyPkcs8Base64'));
+    const savedKey = await fs.readFile(keyFile, 'utf8');
+    const duplicate = runBin(['release', 'keygen', '--out', keyFile, '--json']);
+    assert.notEqual(duplicate.status, 0);
+    assert.equal(await fs.readFile(keyFile, 'utf8'), savedKey);
 
     const signRes = runBin([
       'release',
@@ -179,6 +186,12 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
 
       res.setHeader('Content-Type', 'application/json');
 
+      if (req.headers.authorization === 'Bearer redirect-token') {
+        res.statusCode = 307;
+        res.setHeader('Location', '/unexpected-redirect');
+        res.end();
+        return;
+      }
       if (req.headers.authorization === 'Bearer forbidden-token') {
         res.statusCode = 403;
         res.end(JSON.stringify({ error: 'Token sem escopo.', code: 'FORBIDDEN' }));
@@ -310,6 +323,22 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     assert.equal(signedResult.signed, true);
     assert.equal(signedResult.version.developerSignature.keyId, registeredKey.keyId);
     assert.ok(!signedCreate.stdout.includes('privateKeyPkcs8Base64'));
+    // Read-only verification checks exact local bytes and optionally pins the trusted fingerprint.
+    const verifyArgs = ['release', 'verify', ogvV2, '--app', 'ogv-snake', '--version-id', 'ver_2', '--json'];
+    const verified = await runBinAsync([...verifyArgs, '--fingerprint', registeredKey.fingerprint], commonEnv);
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.equal(JSON.parse(verified.stdout).fingerprintMatched, true);
+    assert.equal(JSON.parse(verified.stdout).keyRevocationChecked, false);
+    const unpinned = await runBinAsync(verifyArgs, commonEnv);
+    assert.equal(unpinned.status, 0, unpinned.stderr);
+    assert.equal(JSON.parse(unpinned.stdout).fingerprintMatched, false);
+    const wrongPin = await runBinAsync([...verifyArgs, '--fingerprint', 'a'.repeat(64)], commonEnv);
+    assert.equal(wrongPin.status, 1);
+    const savedSignature = remoteVersion.developerSignature;
+    remoteVersion.developerSignature = {...savedSignature, signatureBase64: Buffer.alloc(64).toString('base64')};
+    const tampered = await runBinAsync(verifyArgs, commonEnv);
+    assert.equal(tampered.status, 1);
+    remoteVersion.developerSignature = savedSignature;
     // Replay of the same signed upload does not overwrite or reattach the signature.
     const countAttach = () => calls.filter(c => c.body.includes('"attach_signature"')).length;
     const attachedBefore = countAttach();
@@ -370,6 +399,13 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     const okRoll = await runBinAsync(['release', 'rollout', '--app', 'ogv-snake', '--channel', 'stable', '--action', 'start', '--percentage', '10'], commonEnv);
     assert.equal(okRoll.status, 0, okRoll.stderr);
 
+    // Authenticated API calls reject external HTTP and refuse redirects.
+    const insecure = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--server', 'http://example.invalid'], commonEnv);
+    assert.equal(insecure.status, 1);
+    assert.match(insecure.stderr, /HTTPS/);
+    const redirected = await runBinAsync(['release', 'status', '--app', 'ogv-snake'], {...commonEnv, OGV_TOKEN: 'redirect-token'});
+    assert.equal(redirected.status, 1);
+    assert.ok(!calls.some(c => c.url === '/unexpected-redirect'));
     // HTTP 403 propagation
     const forbRes = await runBinAsync(['release', 'status', '--app', 'ogv-snake'], {
       OGV_API_URL: baseUrl,
