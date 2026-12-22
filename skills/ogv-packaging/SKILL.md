@@ -43,4 +43,5 @@ npm run ogv -- inspect ./artifacts/ogv/ogv-snake-0.1.0.ogv
 - Hash SHA-256 determinístico e `inspectOgvPackage` retornando `valid: true`.
 
 ## Referências
-- `docs/ogv/OGV_FORMAT_SPEC.md`
+- `docs/OGV_FORMAT_SPEC.md`
+- `skills/ogv-media/SKILL.md`

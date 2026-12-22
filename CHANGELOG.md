@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [0.3.1-beta.1] — 2026-12-22
+
+### Adicionado
+- **Nova skill `ogv-media` (`skills/ogv-media/SKILL.md`):** guia completo para IAs e criadores gerarem, dimensionarem, validarem e empacotarem automaticamente imagens PNG obrigatórias da Loja (`icon.png` `1:1`, `cover.png` `16:9`, `banner.png` `21:9` e `screenshots[]` `16:9`), cobrindo **IA de geração de imagens**, **capturas programáticas** (Playwright) e **geração procedural** (`createProceduralOgvPng` / Pillow).
+
+### Corrigido
+- `examples/ogv-dodge/manifest.json`: `ageRating` atualizado de `"E"` para `"L"` (valor válido na especificação OGV).
+
 ## [0.3.0-beta.1] — 2026-12-22
 
 ### Alterado (quebra compatibilidade de assets em pacotes `.ogv`)

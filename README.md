@@ -1,4 +1,4 @@
-# OGV SDK — <!-- VERSION:START -->v0.3.0-beta.1<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v0.3.1-beta.1<!-- VERSION:END -->
 
 > **Beta inicial em produção.** O Open Gaming Vespera (OGV) está em evolução ativa antes da versão `1.0`. APIs, CLI e formato `.ogv` já são funcionais e prontos para uso real.
 
