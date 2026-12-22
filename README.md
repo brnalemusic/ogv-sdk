@@ -48,7 +48,7 @@ npm install -g @brnalemusic/ogv-sdk
 | `ogv pack <dir> [--out <arquivo.ogv>]` | Empacota em `.ogv` (ZIP determinístico) e retorna SHA-256 e tamanhos. |
 | `ogv inspect <arquivo.ogv>` | Inspeciona um pacote `.ogv` (manifesto, entradas, CRC-32, SHA-256, compatibilidade e alertas). |
 | `ogv release keygen [--out <chave.json>]` | Gera par de chaves Ed25519 para assinatura de releases (chave privada fica somente no arquivo local). |
-| `ogv release create <dir\|.ogv> [--upload] [--channel ...]` | Prepara uma release local ou envia diretamente para quarentena com `Idempotency-Key`. |
+| `ogv release create <dir\|.ogv> [--upload] [--channel ...] [--key <chave.json>]` | Prepara uma release local ou envia para quarentena; com `--key` ou `--sign`, confirma a assinatura Ed25519 usando os metadados do servidor. |
 | `ogv release validate <dir\|.ogv> [--base <anterior.ogv>]` | Valida SemVer 2.0.0, compatibilidade, segurança e gera diff diferencial contra a versão anterior. |
 | `ogv release sign <arquivo.ogv> --key <chave.json> [--upload]` | Assina o artefato com Ed25519 e opcionalmente anexa a assinatura à release no portal. |
 | `ogv release submit --app <id> --version-id <vid> --confirm-review-terms` | Envia uma release em quarentena para revisão administrativa (~10 dias úteis estimados). |

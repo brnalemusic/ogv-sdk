@@ -4,9 +4,10 @@ import { OGV_RELEASE_CHANNELS, OGV_REVIEW_ESTIMATED_BUSINESS_DAYS, OGV_ROLLOUT_P
 import { compareOgvPackages } from '../diff.js';
 import { checkRuntimeCompatibility } from '../format/manifest.js';
 import { inspectOgvPackage, packProject } from '../format/packager.js';
+import { extractZipArchive } from '../format/zip.js';
 import { isValidRolloutPercentage } from '../rollout.js';
 import { assertVersionStrictlyGreater, isValidSemver } from '../semver.js';
-import { generateEd25519KeyPair, sha256HexOfString, signReleaseArtifact, } from '../trust.js';
+import { canonicalizeJson, generateEd25519KeyPair, sha256HexOfString, signCanonicalPayload, signReleaseArtifact, verifyCanonicalPayload, verifyReleaseDeveloperSignature, } from '../trust.js';
 const DEFAULT_SERVER_URL = 'https://chatvespera.vercel.app';
 const REQUEST_TIMEOUT_MS = 30_000;
 function getStringFlag(flags, key) {
@@ -142,12 +143,79 @@ async function loadSigningKey(flags) {
     }
     return parsed;
 }
+/** Read authoritative persisted metadata before signing, never guess IDs or sequence numbers. */
+async function signAndAttachRelease(options) {
+    const { server, token, appId, versionId, key, manifest, packageSha256 } = options;
+    const url = `${server}/api/ogv/developer/apps/${encodeURIComponent(appId)}/releases/${encodeURIComponent(versionId)}`;
+    const status = await apiFetchJson(url, { method: 'GET', token });
+    const version = status.data?.version;
+    if (!status.ok || !version) {
+        throw new Error(`Não foi possível obter metadados da release (HTTP ${status.status}): ${status.error ?? 'resposta inválida'}`);
+    }
+    if (version.id !== versionId || version.appId !== appId || appId !== manifest.id ||
+        version.version !== manifest.version || version.packageSha256 !== packageSha256 ||
+        !version.manifest || canonicalizeJson(version.manifest) !== canonicalizeJson(manifest) ||
+        typeof version.appInternalId !== 'string' || !version.appInternalId ||
+        typeof version.releaseNumber !== 'number' || !Number.isSafeInteger(version.releaseNumber) || version.releaseNumber < 1 ||
+        !version.channel || !OGV_RELEASE_CHANNELS.includes(version.channel)) {
+        throw new Error('Os metadados ou o SHA-256 da release remota não correspondem ao pacote local.');
+    }
+    if ((options.expectedChannel !== undefined && options.expectedChannel !== version.channel) ||
+        (options.expectedInternalId !== undefined && options.expectedInternalId !== version.appInternalId) ||
+        (options.expectedReleaseNumber !== undefined && options.expectedReleaseNumber !== String(version.releaseNumber))) {
+        throw new Error('Os parâmetros de assinatura não correspondem aos metadados da release remota.');
+    }
+    // The API verifies JSON.stringify of the persisted manifest; Firestore may reorder keys.
+    // Verify semantic equality above and hash the returned representation, not the local key order.
+    const payload = {
+        appInternalId: version.appInternalId,
+        packageId: manifest.id,
+        version: manifest.version,
+        releaseNumber: version.releaseNumber,
+        channel: version.channel,
+        packageSha256,
+        manifestSha256: await sha256HexOfString(JSON.stringify(version.manifest)),
+        developerKeyId: key.keyId,
+    };
+    if (version.developerSignature) {
+        const existing = version.developerSignature;
+        if (existing.keyId === key.keyId) {
+            const check = await verifyReleaseDeveloperSignature(payload, existing, {
+                expectedPublicKeySpkiBase64: key.publicKeySpkiBase64,
+            });
+            if (check.valid)
+                return { signature: existing, remote: version };
+        }
+        throw new Error('A release já contém outra assinatura ou uma assinatura inválida; não será sobrescrita automaticamente.');
+    }
+    const signature = await signReleaseArtifact(payload, key.privateKeyPkcs8Base64, {
+        keyId: key.keyId,
+        publicKeySpkiBase64: key.publicKeySpkiBase64,
+        signedByUid: options.signedByUid ?? key.keyId,
+    });
+    const localCheck = await verifyReleaseDeveloperSignature(payload, signature, {
+        expectedPublicKeySpkiBase64: key.publicKeySpkiBase64,
+    });
+    if (!localCheck.valid)
+        throw new Error('A chave privada não corresponde à chave pública informada.');
+    const attach = await apiFetchJson(url, {
+        method: 'POST', token, contentType: 'application/json',
+        body: JSON.stringify({ action: 'attach_signature', signature }),
+    });
+    const remote = attach.data?.version;
+    if (!attach.ok || !remote || remote.id !== versionId || remote.packageSha256 !== packageSha256 ||
+        remote.developerSignature?.signatureBase64 !== signature.signatureBase64 ||
+        remote.developerSignature?.payloadSha256 !== signature.payloadSha256) {
+        throw new Error(`Assinatura não confirmada (HTTP ${attach.status}): ${attach.error ?? 'resposta inválida'}`);
+    }
+    return { signature, remote };
+}
 export function printReleaseUsage() {
     console.log(`OGV Release Management CLI
 
 Uso:
   ogv release keygen [--out <chave.json>] [--prefix ogvkey]
-  ogv release create <dir-ou-ogv> [--app <appId>] [--channel stable|beta|alpha] [--notes <texto>] [--signature <sig.json>] [--out <arquivo.ogv>] [--upload] [--local] [--server <url>] [--token <tok>] [--idempotency-key <key>] [--json]
+  ogv release create <dir-ou-ogv> [--app <appId>] [--channel stable|beta|alpha] [--notes <texto>] [--signature <sig.json> | --key <chave.json> | --sign] [--out <arquivo.ogv>] [--upload] [--local] [--server <url>] [--token <tok>] [--idempotency-key <key>] [--json]
   ogv release validate <dir-ou-ogv> [--base <anterior.ogv>] [--runtime <ver>] [--json]
   ogv release sign <arquivo.ogv> [--key <chave.json>] [--app-internal-id <id>] [--release-number <n>] [--channel stable|beta|alpha] [--uid <uid>] [--out <arquivo.sig.json>] [--upload --app <appId> --version-id <versionId>] [--server <url>] [--token <tok>] [--json]
   ogv release submit --app <appId> --version-id <versionId> [--channel stable|beta|alpha] [--rollout <pct>] [--confirm-review-terms] [--critical-justification <texto>] [--idempotency-key <key>] [--server <url>] [--token <tok>] [--json]
@@ -327,6 +395,38 @@ export async function runReleaseCommand(positionals, flags) {
             JSON.parse(signatureJson); // Validate JSON before upload
         }
         const shouldUpload = Boolean(flags.upload) || (Boolean(token) && !Boolean(flags.local));
+        const wantsSigning = Boolean(flags.sign) || Boolean(flags.key);
+        if (wantsSigning && (!shouldUpload || signatureJson)) {
+            console.error('Erro: --key/--sign requer upload e não pode ser combinado com --signature.');
+            return 1;
+        }
+        let signingKey;
+        if (wantsSigning) {
+            try {
+                signingKey = await loadSigningKey(flags);
+                // Fail locally before uploading if the keypair is malformed or a credential is embedded in the package.
+                const probe = { type: 'ogv.cli.keypair-check.v1' };
+                const proof = await signCanonicalPayload(probe, signingKey.privateKeyPkcs8Base64);
+                const check = await verifyCanonicalPayload(probe, proof.signatureBase64, signingKey.publicKeySpkiBase64, proof.payloadSha256);
+                if (!check.valid)
+                    throw new Error('A chave privada não corresponde à chave pública informada.');
+                const archive = await extractZipArchive(loaded.bytes);
+                if (!archive.ok)
+                    throw new Error('Não foi possível verificar as credenciais no pacote.');
+                const rawKey = Buffer.from(signingKey.privateKeyPkcs8Base64, 'base64');
+                for (const bytes of archive.files.values()) {
+                    const contents = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+                    if (contents.includes(signingKey.privateKeyPkcs8Base64) || contents.includes(rawKey) ||
+                        (token && contents.includes(token))) {
+                        throw new Error('O pacote contém a chave privada ou token usado neste upload. Remova a credencial e reempacote.');
+                    }
+                }
+            }
+            catch (err) {
+                console.error(`[ogv release create] ${err instanceof Error ? err.message : String(err)}`);
+                return 1;
+            }
+        }
         if (shouldUpload) {
             if (!token) {
                 console.error('Erro: informe o token via --token ou variável OGV_TOKEN para fazer upload.');
@@ -352,6 +452,31 @@ export async function runReleaseCommand(positionals, flags) {
             if (!res.ok) {
                 console.error(`[ogv release create] Upload falhou (HTTP ${res.status}): ${res.error}`);
                 return 1;
+            }
+            if (signingKey) {
+                const uploaded = res.data;
+                const versionId = uploaded?.version?.id;
+                if (!versionId) {
+                    console.error('[ogv release create] Upload não retornou versionId; não foi possível assinar.');
+                    return 1;
+                }
+                try {
+                    const { remote } = await signAndAttachRelease({
+                        server, token, appId, versionId, key: signingKey, manifest: inspection.manifest,
+                        packageSha256: inspection.sha256, expectedChannel: channel,
+                        signedByUid: uploaded?.app?.ownerUid,
+                    });
+                    if (asJson)
+                        outputJson({ ...res.data, version: remote, signed: true });
+                    else
+                        console.log(`[ogv release create] Upload assinado e confirmado: ${appId}@${remote.version} (versionId: ${versionId}, canal: ${channel}).`);
+                    return 0;
+                }
+                catch (err) {
+                    console.error(`[ogv release create] Rascunho criado (versionId: ${versionId}), mas a assinatura não foi confirmada: ${err instanceof Error ? err.message : String(err)}`);
+                    console.error('Corrija a chave/credencial e repita o comando com a mesma chave de idempotência, ou use release sign --upload para este versionId. Não submeta antes de confirmar a assinatura.');
+                    return 1;
+                }
             }
             if (asJson) {
                 outputJson(res.data);
@@ -383,8 +508,7 @@ export async function runReleaseCommand(positionals, flags) {
             console.log(`[ogv release create] Release local preparada: ${loaded.ogvPath}`);
             console.log(`  Metadados: ${releaseMetaPath}`);
             console.log(`  Próximos passos:`);
-            console.log(`    1. ogv release sign "${loaded.ogvPath}" --key <chave.json>`);
-            console.log(`    2. ogv release create "${loaded.ogvPath}" --upload --app ${appId} --channel ${channel} --signature "${loaded.ogvPath}.sig.json"`);
+            console.log(`    ogv release create "${loaded.ogvPath}" --upload --app ${appId} --channel ${channel} --key <chave.json>`);
         }
         return 0;
     }
@@ -414,6 +538,36 @@ export async function runReleaseCommand(positionals, flags) {
             console.error(`[ogv release sign] ${err instanceof Error ? err.message : String(err)}`);
             return 1;
         }
+        if (flags.upload) {
+            const appId = getStringFlag(flags, 'app');
+            const versionId = getStringFlag(flags, 'version-id');
+            if (!appId || !versionId || !token) {
+                console.error('Erro: --upload requer --app <appId>, --version-id <versionId> e --token/OGV_TOKEN.');
+                return 1;
+            }
+            try {
+                const { signature, remote } = await signAndAttachRelease({
+                    server, token, appId, versionId, key, manifest: inspection.manifest,
+                    packageSha256: inspection.sha256,
+                    expectedChannel: getStringFlag(flags, 'channel') ? channel : undefined,
+                    expectedInternalId: getStringFlag(flags, 'app-internal-id'),
+                    expectedReleaseNumber: getStringFlag(flags, 'release-number'),
+                    signedByUid: getStringFlag(flags, 'uid'),
+                });
+                const outPath = path.resolve(getStringFlag(flags, 'out') ?? `${resolvedOgv}.sig.json`);
+                await fs.mkdir(path.dirname(outPath), { recursive: true });
+                await fs.writeFile(outPath, `${JSON.stringify(signature, null, 2)}\n`, 'utf8');
+                if (asJson)
+                    outputJson({ ok: true, sigFile: outPath, signature, remote: { version: remote } });
+                else
+                    console.log(`[ogv release sign] Assinatura confirmada em ${appId}/${versionId} (${outPath})`);
+                return 0;
+            }
+            catch (err) {
+                console.error(`[ogv release sign] ${err instanceof Error ? err.message : String(err)}`);
+                return 1;
+            }
+        }
         const appInternalId = getStringFlag(flags, 'app-internal-id') ?? inspection.manifest.id;
         const releaseNumber = Number.parseInt(getStringFlag(flags, 'release-number') ?? '1', 10);
         const signedByUid = getStringFlag(flags, 'uid') ?? key.keyId;
@@ -435,31 +589,6 @@ export async function runReleaseCommand(positionals, flags) {
         const outPath = path.resolve(getStringFlag(flags, 'out') ?? `${resolvedOgv}.sig.json`);
         await fs.mkdir(path.dirname(outPath), { recursive: true });
         await fs.writeFile(outPath, `${JSON.stringify(signature, null, 2)}\n`, 'utf8');
-        if (flags.upload) {
-            const appId = getStringFlag(flags, 'app');
-            const versionId = getStringFlag(flags, 'version-id');
-            if (!appId || !versionId || !token) {
-                console.error('Erro: --upload requer --app <appId>, --version-id <versionId> e --token/OGV_TOKEN.');
-                return 1;
-            }
-            const res = await apiFetchJson(`${server}/api/ogv/developer/apps/${encodeURIComponent(appId)}/releases/${encodeURIComponent(versionId)}`, {
-                method: 'POST',
-                token,
-                contentType: 'application/json',
-                body: JSON.stringify({ action: 'attach_signature', signature }),
-            });
-            if (!res.ok) {
-                console.error(`[ogv release sign] Falha ao anexar assinatura (HTTP ${res.status}): ${res.error}`);
-                return 1;
-            }
-            if (asJson) {
-                outputJson({ ok: true, sigFile: outPath, signature, remote: res.data });
-            }
-            else {
-                console.log(`[ogv release sign] Assinatura anexada em ${appId}/${versionId} (${outPath})`);
-            }
-            return 0;
-        }
         if (asJson) {
             outputJson({ ok: true, sigFile: outPath, signature });
         }

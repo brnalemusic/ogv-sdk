@@ -24,8 +24,8 @@ O leitor de diretórios pula `node_modules`, `.git`, `.ogv-build` e arquivos `.o
 | --- | --- |
 | `ogv release keygen` | `--out <chave.json>`; `--prefix` opcional. Proteja o arquivo privado. |
 | `ogv release validate <dir-ou-ogv>` | `--base <anterior.ogv>` para diff/precedência, `--runtime <versão>`, `--json`. |
-| `ogv release create <dir-ou-ogv>` | `--local` cria `.release.json`; `--upload` envia a quarentena. Aceita `--app`, `--channel`, `--notes`, `--signature`, `--out` (para entrada diretório), `--idempotency-key`, `--json`. Com token presente, envie `--local` para evitar upload implícito. |
-| `ogv release sign <arquivo.ogv>` | `--key <chave.json>` ou `OGV_SIGNING_KEY`. Informe `--app-internal-id`, `--release-number`, `--channel`, `--uid` para a release real. `--out` muda o arquivo `.sig.json`. Com `--upload`, informe `--app` e `--version-id` para anexar. |
+| `ogv release create <dir-ou-ogv>` | `--local` cria `.release.json`; `--upload` envia a quarentena. Aceita `--app`, `--channel`, `--notes`, `--signature`, `--key <chave.json>` ou `--sign` (com `OGV_SIGNING_KEY`; upload assinado), `--out` (para entrada diretório), `--idempotency-key`, `--json`. Com token presente, envie `--local` para evitar upload implícito. |
+| `ogv release sign <arquivo.ogv>` | `--key <chave.json>` ou `OGV_SIGNING_KEY`. Informe `--app-internal-id`, `--release-number`, `--channel`, `--uid` para a release real. `--out` muda o arquivo `.sig.json`. Com `--upload`, informe `--app` e `--version-id`: o CLI consulta metadados reais e verifica o SHA-256 antes de anexar. Os parâmetros explícitos de identidade/canal, se fornecidos, devem corresponder ao servidor. |
 | `ogv release submit` | `--app`, `--version-id`, `--confirm-review-terms`; `--channel`, `--rollout`, `--critical-justification`, `--idempotency-key`, `--json` opcionais. Use o mesmo canal do rascunho assinado. |
 | `ogv release status` | `--app`, `--version-id` opcional. Exibe JSON. |
 | `ogv release history` | `--app`, `--limit`, `--json`; histórico em ordem SemVer. |

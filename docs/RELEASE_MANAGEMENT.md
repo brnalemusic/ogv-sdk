@@ -22,7 +22,7 @@ Este guia automatiza a preparação e submissão de um pacote. Para cadastro, pa
 
 ## Pipeline: empacotar → registrar rascunho → assinar → submeter
 
-Exemplo Bash com `jq`, variáveis `OGV_TOKEN`, `SIGNING_KEY_FILE` (caminho do arquivo exportado) e `DEVELOPER_UID` (UID da conta responsável pela chave). Escolha e preserve o mesmo canal em `create`, `sign` e `submit`.
+Exemplo Bash com `jq`, variáveis `OGV_TOKEN` e `SIGNING_KEY_FILE` (caminho do arquivo exportado). Escolha e preserve o mesmo canal em `create` e `submit`. O upload assinado consulta os metadados persistidos, assina localmente e confirma a assinatura antes de retornar sucesso.
 
 ```bash
 set -euo pipefail
@@ -38,16 +38,9 @@ ogv pack ./meu-app --out "$PACKAGE"
 ogv release validate "$PACKAGE" --json
 
 ogv release create "$PACKAGE" --upload --app "$APP_ID" \
-  --channel "$CHANNEL" --json > ./dist/release-upload.json
+  --channel "$CHANNEL" --key "$SIGNING_KEY_FILE" --json > ./dist/release-upload.json
 
-VERSION_ID=$(jq -er '.version.id' ./dist/release-upload.json)
-APP_INTERNAL_ID=$(jq -er '.app.internalId' ./dist/release-upload.json)
-RELEASE_NUMBER=$(jq -er '.version.releaseNumber' ./dist/release-upload.json)
-
-ogv release sign "$PACKAGE" --key "$SIGNING_KEY_FILE" \
-  --app-internal-id "$APP_INTERNAL_ID" --release-number "$RELEASE_NUMBER" \
-  --channel "$CHANNEL" --uid "$DEVELOPER_UID" \
-  --upload --app "$APP_ID" --version-id "$VERSION_ID"
+VERSION_ID=$(jq -er 'select(.signed == true) | .version.id' ./dist/release-upload.json)
 
 ogv release submit --app "$APP_ID" --version-id "$VERSION_ID" \
   --channel "$CHANNEL" --confirm-review-terms --json
@@ -56,6 +49,17 @@ ogv release status --app "$APP_ID" --version-id "$VERSION_ID"
 ```
 
 Para atualização, inclua `--base ./baselines/meu-app-anterior.ogv` em `release validate`. O cadastro do rascunho antes de assinar evita adivinhar identificadores ou contador de releases; os valores padrão do comando de assinatura destinam-se a preparação local e não representam necessariamente os dados do servidor.
+
+Se a chave estiver no segredo de ambiente `OGV_SIGNING_KEY`, use `--sign` em vez de `--key`. Cadastre a chave pública previamente usando uma sessão autenticada do Developer Portal; o token CI/CD não registra uma chave de assinatura.
+
+Caso o upload já tenha ocorrido, anexe a assinatura ao rascunho existente com:
+
+```bash
+ogv release sign "$PACKAGE" --key "$SIGNING_KEY_FILE" \
+  --upload --app "$APP_ID" --version-id "$VERSION_ID" --json
+```
+
+O comando usa o ID interno, número da release, canal e manifesto persistido obtidos do servidor. Divergências no SHA-256, metadados ou assinatura não confirmada retornam erro. Se a assinatura falhar após o upload, o rascunho fica em quarentena: recupere o `versionId` indicado e corrija a chave antes de submeter; não há fallback para declarar um upload sem assinatura como assinado.
 
 ## Retentativas e auditoria
 
