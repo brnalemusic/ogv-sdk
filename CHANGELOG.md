@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [1.0.2] — 2026-12-22
+
+### Documentação
+
+- 24 guias para criação, formato `.ogv`, SDK, controles, mídia, Studio, API HTTP, revisão, distribuição e diagnóstico.
+- Fluxo de CI/CD atualizado: registre o rascunho, use a identidade atribuída ao assinar, anexe a assinatura e submeta separadamente.
+- 12 skills objetivas para agentes, com critérios de aceite e links para a documentação detalhada.
+
 ## [1.0.1] — 2026-12-22
 
 ### Adicionado

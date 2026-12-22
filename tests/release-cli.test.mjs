@@ -16,7 +16,8 @@ import {
   sha256HexOfString,
   verifyReleaseDeveloperSignature,
 } from '../dist/trust.js';
-import { inspectOgvPackage } from '../dist/format/packager.js';
+import { inspectOgvPackage, packProject } from '../dist/format/packager.js';
+import { extractZipArchive } from '../dist/format/zip.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -67,11 +68,18 @@ test('ogv release keygen, sign e verify + detecção de pacote adulterado', asyn
   const ogvV2 = path.join(root, 'examples', 'dist', 'ogv-snake-0.2.0.ogv');
 
   try {
-    const keyRes = runBin(['release', 'keygen', '--out', keyFile, '--json']);
+    const publicFile = path.join(tmpDir, 'public.json');
+    const keyRes = runBin(['release', 'keygen', '--out', keyFile, '--public-out', publicFile, '--json']);
     assert.equal(keyRes.status, 0, keyRes.stderr);
     const keySummary = JSON.parse(keyRes.stdout);
     assert.equal(keySummary.ok, true);
     assert.ok(keySummary.keyId.startsWith('ogvkey_'));
+    assert.equal(JSON.parse(await fs.readFile(publicFile, 'utf8')).fingerprint, keySummary.fingerprint);
+    assert.ok(!(await fs.readFile(publicFile, 'utf8')).includes('privateKeyPkcs8Base64'));
+    const savedKey = await fs.readFile(keyFile, 'utf8');
+    const duplicate = runBin(['release', 'keygen', '--out', keyFile, '--json']);
+    assert.notEqual(duplicate.status, 0);
+    assert.equal(await fs.readFile(keyFile, 'utf8'), savedKey);
 
     const signRes = runBin([
       'release',
@@ -155,11 +163,19 @@ test('ogv release validate --base compara v0.1.0 vs v0.2.0 e bloqueia downgrade/
 
 test('ogv release fluxo HTTP completo contra servidor local (create, sign, submit, status, history, cancel, promote, rollout)', async () => {
   const calls = [];
+  const fixture = await inspectOgvPackage(new Uint8Array(await fs.readFile(path.join(root, 'examples', 'dist', 'ogv-snake-0.2.0.ogv'))));
+  // Simulate database map reordering; the server hashes its persisted manifest representation.
+  const manifest = Object.fromEntries(Object.entries(fixture.manifest).reverse());
+  const remoteVersion = { id: 'ver_2', appId: 'ogv-snake', appInternalId: 'ogvapp_real', version: '0.2.0',
+    releaseNumber: 17, channel: 'beta', status: 'draft', packageSha256: fixture.sha256, manifest, developerSignature: null };
+  let registeredKey;
+  let rejectSignature = false;
   let reviewUnavailable = false;
+  let wrongHash = false;
   const server = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
-    req.on('end', () => {
+    req.on('end', async () => {
       const bodyStr = Buffer.concat(chunks).toString('utf8');
       calls.push({
         method: req.method,
@@ -171,6 +187,12 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
 
       res.setHeader('Content-Type', 'application/json');
 
+      if (req.headers.authorization === 'Bearer redirect-token') {
+        res.statusCode = 307;
+        res.setHeader('Location', '/unexpected-redirect');
+        res.end();
+        return;
+      }
       if (req.headers.authorization === 'Bearer forbidden-token') {
         res.statusCode = 403;
         res.end(JSON.stringify({ error: 'Token sem escopo.', code: 'FORBIDDEN' }));
@@ -179,7 +201,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
 
       if (req.method === 'POST' && req.url === '/api/ogv/developer/upload') {
         res.statusCode = 201;
-        res.end(JSON.stringify({ ok: true, version: { id: 'ver_2', version: '0.2.0', status: 'draft' } }));
+        res.end(JSON.stringify({ ok: true, app: {id: 'ogv-snake', internalId: 'ogvapp_real'}, version: remoteVersion }));
         return;
       }
       if (req.method === 'GET' && req.url === '/api/ogv/developer/submissions') {
@@ -190,8 +212,10 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
         }
         res.end(JSON.stringify({ submissions: [
           { id: 'other', appId: 'other-app', versionId: 'ver_2', reviewerNote: 'Privado' },
+          { id: 'old', appId: 'ogv-snake', versionId: 'ver_2', status: 'pending_review',
+            reviewerNote: 'Feedback antigo', updatedAt: '2026-12-21T22:00:00Z' },
           { id: 'sub_1', appId: 'ogv-snake', versionId: 'ver_2', status: 'changes_requested',
-            reviewerNote: 'Melhore a jogabilidade.\nSegunda linha.', updatedAt: '2026-12-22T22:00:00Z',
+            reviewerNote: 'Melhore a jogabilidade.\nSegunda linha.\u001b\u202e', updatedAt: '2026-12-22T22:00:00Z',
             history: [{ at: '2026-12-22T22:00:00Z', from: 'pending_review', to: 'changes_requested', note: 'Melhore a jogabilidade.', actorUid: 'private-uid' }] }
         ] }));
         return;
@@ -202,7 +226,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
         return;
       }
       if (req.method === 'GET' && req.url === '/api/ogv/developer/apps/ogv-snake/releases/ver_2') {
-        res.end(JSON.stringify({ version: { id: 'ver_2', version: '0.2.0', status: 'changes_requested', channel: 'beta' } }));
+        res.end(JSON.stringify({ version: {...remoteVersion, packageSha256: wrongHash ? '0'.repeat(64) : remoteVersion.packageSha256} }));
         return;
       }
       if (req.method === 'GET' && req.url?.startsWith('/api/ogv/developer/apps/ogv-snake/releases')) {
@@ -219,6 +243,29 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
         return;
       }
       if (req.method === 'POST' && req.url === '/api/ogv/developer/apps/ogv-snake/releases/ver_2') {
+        const body = JSON.parse(bodyStr);
+        if (body.action === 'attach_signature') {
+          if (rejectSignature || body.signature.keyId !== registeredKey.keyId) {
+            res.statusCode = 400;
+            res.end(JSON.stringify({error: 'Chave pública não registrada', code: 'KEY_NOT_REGISTERED'}));
+            return;
+          }
+          const verified = await verifyReleaseDeveloperSignature({
+            appInternalId: remoteVersion.appInternalId, packageId: remoteVersion.appId,
+            version: remoteVersion.version, releaseNumber: remoteVersion.releaseNumber, channel: remoteVersion.channel,
+            packageSha256: remoteVersion.packageSha256,
+            manifestSha256: await sha256HexOfString(JSON.stringify(remoteVersion.manifest)),
+            developerKeyId: registeredKey.keyId,
+          }, body.signature, {expectedPublicKeySpkiBase64: registeredKey.publicKeySpkiBase64});
+          if (!verified.valid) {
+            res.statusCode = 400;
+            res.end(JSON.stringify({error: verified.reason}));
+            return;
+          }
+          remoteVersion.developerSignature = body.signature;
+          res.end(JSON.stringify({ok: true, version: remoteVersion}));
+          return;
+        }
         res.statusCode = 200;
         res.end(JSON.stringify({ ok: true, version: { id: 'ver_2' } }));
         return;
@@ -244,7 +291,8 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
   const commonEnv = { OGV_API_URL: baseUrl, OGV_TOKEN: 'ogv_ci_test_token' };
 
   try {
-    await runBinAsync(['release', 'keygen', '--out', keyFile], commonEnv);
+    const generated = await runBinAsync(['release', 'keygen', '--out', keyFile, '--json'], commonEnv);
+    registeredKey = JSON.parse(generated.stdout);
 
     // Local mode (no upload even with token when --local)
     const localCreate = await runBinAsync(['release', 'create', ogvV2, '--local', '--json'], commonEnv);
@@ -270,6 +318,73 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     assert.equal(signRes.status, 0, signRes.stderr);
     assert.ok(calls.some((c) => c.body.includes('"attach_signature"')));
 
+    // Never upload a package containing the private signing key.
+    const extracted = await extractZipArchive(await fs.readFile(ogvV2));
+    extracted.files.set('dev-key.json', await fs.readFile(keyFile));
+    const leaked = await packProject(extracted.files);
+    assert.ok(leaked.ok);
+    const leakedPath = path.join(tmpDir, 'leaked.ogv');
+    await fs.writeFile(leakedPath, leaked.ogvBytes);
+    const beforeLeak = calls.length;
+    const leakResult = await runBinAsync(['release', 'create', leakedPath, '--upload', '--channel=beta', '--key', keyFile], commonEnv);
+    assert.equal(leakResult.status, 1);
+    assert.match(leakResult.stderr, /pacote contém a chave privada/);
+    assert.equal(calls.length, beforeLeak);
+
+    // New signed create: attach with real sequence, channel, app ID and reordered manifest.
+    remoteVersion.developerSignature = null;
+    const signedCreate = await runBinAsync(['release', 'create', ogvV2, '--upload', '--app=ogv-snake', '--channel=beta',
+      '--key', keyFile, '--json'], commonEnv);
+    assert.equal(signedCreate.status, 0, signedCreate.stderr);
+    const signedResult = JSON.parse(signedCreate.stdout);
+    assert.equal(signedResult.signed, true);
+    assert.equal(signedResult.version.developerSignature.keyId, registeredKey.keyId);
+    assert.ok(!signedCreate.stdout.includes('privateKeyPkcs8Base64'));
+    // Read-only verification checks exact local bytes and optionally pins the trusted fingerprint.
+    const verifyArgs = ['release', 'verify', ogvV2, '--app', 'ogv-snake', '--version-id', 'ver_2', '--json'];
+    const verified = await runBinAsync([...verifyArgs, '--fingerprint', registeredKey.fingerprint], commonEnv);
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.equal(JSON.parse(verified.stdout).fingerprintMatched, true);
+    assert.equal(JSON.parse(verified.stdout).keyRevocationChecked, false);
+    const unpinned = await runBinAsync(verifyArgs, commonEnv);
+    assert.equal(unpinned.status, 0, unpinned.stderr);
+    assert.equal(JSON.parse(unpinned.stdout).fingerprintMatched, false);
+    const wrongPin = await runBinAsync([...verifyArgs, '--fingerprint', 'a'.repeat(64)], commonEnv);
+    assert.equal(wrongPin.status, 1);
+    const savedSignature = remoteVersion.developerSignature;
+    remoteVersion.developerSignature = {...savedSignature, signatureBase64: Buffer.alloc(64).toString('base64')};
+    const tampered = await runBinAsync(verifyArgs, commonEnv);
+    assert.equal(tampered.status, 1);
+    remoteVersion.developerSignature = savedSignature;
+    // Replay of the same signed upload does not overwrite or reattach the signature.
+    const countAttach = () => calls.filter(c => c.body.includes('"attach_signature"')).length;
+    const attachedBefore = countAttach();
+    const retry = await runBinAsync(['release', 'create', ogvV2, '--upload', '--channel=beta', '--key', keyFile, '--json'], commonEnv);
+    assert.equal(retry.status, 0, retry.stderr);
+    assert.equal(countAttach(), attachedBefore);
+    // Wrong hash or caller-supplied channel mismatch must not send an attach request.
+    remoteVersion.developerSignature = null;
+    wrongHash = true;
+    const mismatch = await runBinAsync(['release', 'sign', ogvV2, '--key', keyFile, '--upload', '--app', 'ogv-snake', '--version-id', 'ver_2'], commonEnv);
+    assert.equal(mismatch.status, 1);
+    assert.equal(countAttach(), attachedBefore);
+    wrongHash = false;
+    const badChannel = await runBinAsync(['release', 'sign', ogvV2, '--key', keyFile, '--upload', '--app', 'ogv-snake', '--version-id', 'ver_2', '--channel', 'stable'], commonEnv);
+    assert.equal(badChannel.status, 1);
+    assert.equal(countAttach(), attachedBefore);
+    // An unregistered key leaves the draft and makes create exit nonzero (never submits).
+    rejectSignature = true;
+    const rejected = await runBinAsync(['release', 'create', ogvV2, '--upload', '--channel=beta', '--key', keyFile, '--json'], commonEnv);
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /ver_2/);
+    assert.match(rejected.stderr, /KEY_NOT_REGISTERED/);
+    assert.ok(!calls.some(c => c.url === '/api/ogv/developer/submissions' && c.method === 'POST'));
+    rejectSignature = false;
+    const envSigned = await runBinAsync(['release', 'create', ogvV2, '--upload', '--channel=beta', '--sign', '--json'],
+      {...commonEnv, OGV_SIGNING_KEY: await fs.readFile(keyFile, 'utf8')});
+    assert.equal(envSigned.status, 0, envSigned.stderr);
+    assert.equal(JSON.parse(envSigned.stdout).signed, true);
+
     // Submit missing --confirm-review-terms must fail
     const badSubmit = await runBinAsync(['release', 'submit', '--app', 'ogv-snake', '--version-id', 'ver_2'], commonEnv);
     assert.equal(badSubmit.status, 1);
@@ -283,12 +398,13 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     assert.ok(calls.some((c) => c.url === '/api/ogv/developer/submissions' && c.idempotencyKey));
 
     // Status & history
-    const stRes = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2'], commonEnv);
+    remoteVersion.status = 'changes_requested';
+    const stRes = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2', '--json'], commonEnv);
     assert.equal(stRes.status, 0, stRes.stderr);
     const statusPayload = JSON.parse(stRes.stdout);
     assert.equal(statusPayload.version.status, 'changes_requested');
     assert.equal(statusPayload.reviewLookup, 'ok');
-    assert.equal(statusPayload.reviewByVersion.ver_2.reviewerNote, 'Melhore a jogabilidade.\nSegunda linha.');
+    assert.equal(statusPayload.reviewByVersion.ver_2.reviewerNote, 'Melhore a jogabilidade.\nSegunda linha.\u001b\u202e');
     assert.equal(statusPayload.reviewByVersion.ver_2.history[0].to, 'changes_requested');
     assert.ok(!stRes.stdout.includes('Privado'));
     assert.ok(!stRes.stdout.includes('private-uid'));
@@ -303,6 +419,9 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     assert.match(humanStatus.stdout, /Alterações solicitadas/);
     assert.match(humanStatus.stdout, /Melhore a jogabilidade/);
     assert.match(humanStatus.stdout, /Histórico/);
+    assert.ok(!humanStatus.stdout.includes('\u001b'));
+    assert.ok(!humanStatus.stdout.includes('\u202e'));
+    assert.ok(!humanStatus.stdout.includes('Feedback antigo'));
     reviewUnavailable = true;
     const fallback = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2', '--json'], commonEnv);
     assert.equal(fallback.status, 0, fallback.stderr);
@@ -326,6 +445,13 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     const okRoll = await runBinAsync(['release', 'rollout', '--app', 'ogv-snake', '--channel', 'stable', '--action', 'start', '--percentage', '10'], commonEnv);
     assert.equal(okRoll.status, 0, okRoll.stderr);
 
+    // Authenticated API calls reject external HTTP and refuse redirects.
+    const insecure = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--server', 'http://example.invalid'], commonEnv);
+    assert.equal(insecure.status, 1);
+    assert.match(insecure.stderr, /HTTPS/);
+    const redirected = await runBinAsync(['release', 'status', '--app', 'ogv-snake'], {...commonEnv, OGV_TOKEN: 'redirect-token'});
+    assert.equal(redirected.status, 1);
+    assert.ok(!calls.some(c => c.url === '/unexpected-redirect'));
     // HTTP 403 propagation
     const forbRes = await runBinAsync(['release', 'status', '--app', 'ogv-snake'], {
       OGV_API_URL: baseUrl,

@@ -2,9 +2,9 @@
   <img src="site/ogv-logo.svg" alt="Open Gaming Vespera" width="56" height="56" />
 </p>
 
-# OGV SDK — <!-- VERSION:START -->v1.0.1<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v1.0.2<!-- VERSION:END -->
 
-> **SDK estável (`v1.0.0`).** APIs, CLI, formato `.ogv`, validação de mídia PNG e assinatura Ed25519 estão estáveis para uso em produção. O **console Open Gaming Vespera** permanece em fase **beta**.
+> **SDK estável (linha 1.x).** O console Open Gaming Vespera permanece em beta. A versão do SDK/CLI não é a versão do Runtime do console, nem a versão do formato de manifesto.
 
 SDK oficial em TypeScript/JavaScript, especificação do formato `.ogv` e CLI global (`ogv`) para criar, validar, compilar, testar e empacotar jogos e aplicativos do **Open Gaming Vespera**.
 
@@ -25,10 +25,10 @@ npm install -g github:brnalemusic/ogv-sdk
 Para instalar uma tag específica:
 
 ```bash
-npm install -g github:brnalemusic/ogv-sdk#v1.0.0
+npm install -g github:brnalemusic/ogv-sdk#v1.0.2
 ```
 
-Também disponível via **GitHub Packages** como `@brnalemusic/ogv-sdk`:
+Também disponível via **GitHub Packages** como `@brnalemusic/ogv-sdk`. Configure a autenticação do registro quando necessária:
 
 ```bash
 npm config set @brnalemusic:registry https://npm.pkg.github.com
@@ -47,10 +47,11 @@ npm install -g @brnalemusic/ogv-sdk
 | `ogv test <dir>` | Roda checks de manifesto, imagens PNG obrigatórias (`1:1`, `16:9`, `21:9`), build, referências locais/externas, scan contra `eval()`/`new Function()`, `OGV.lifecycle.ready()` e round-trip `.ogv`. |
 | `ogv pack <dir> [--out <arquivo.ogv>]` | Empacota em `.ogv` (ZIP determinístico) e retorna SHA-256 e tamanhos. |
 | `ogv inspect <arquivo.ogv>` | Inspeciona um pacote `.ogv` (manifesto, entradas, CRC-32, SHA-256, compatibilidade e alertas). |
-| `ogv release keygen [--out <chave.json>]` | Gera par de chaves Ed25519 para assinatura de releases (chave privada fica somente no arquivo local). |
-| `ogv release create <dir\|.ogv> [--upload] [--channel ...]` | Prepara uma release local ou envia diretamente para quarentena com `Idempotency-Key`. |
+| `ogv release keygen [--out <chave.json>]` | Gera par de chaves Ed25519 sem sobrescrever arquivos; `--public-out publica.json` exporta somente a parte pública. |
+| `ogv release create <dir\|.ogv> [--upload] [--channel ...] [--key <chave.json>]` | Prepara uma release local ou envia para quarentena; com `--key` ou `--sign`, confirma a assinatura Ed25519 usando os metadados do servidor. |
 | `ogv release validate <dir\|.ogv> [--base <anterior.ogv>]` | Valida SemVer 2.0.0, compatibilidade, segurança e gera diff diferencial contra a versão anterior. |
 | `ogv release sign <arquivo.ogv> --key <chave.json> [--upload]` | Assina o artefato com Ed25519 e opcionalmente anexa a assinatura à release no portal. |
+| `ogv release verify <arquivo.ogv> --app <id> --version-id <vid> [--fingerprint <sha256>]` | Verifica a assinatura persistida e o hash do pacote, sem chave privada. |
 | `ogv release submit --app <id> --version-id <vid> --confirm-review-terms` | Envia uma release em quarentena para revisão administrativa (~10 dias úteis estimados). |
 | `ogv release status --app <id> [--version-id <vid>]` | Consulta status, feedback e histórico de revisão da release; use `--json` para automação. |
 | `ogv release history --app <id> [--limit <n>]` | Lista o histórico ordenado por SemVer 2.0.0. |
@@ -73,15 +74,9 @@ ogv validate meu-jogo
 ogv test meu-jogo
 ogv pack meu-jogo --out meu-jogo.ogv
 ogv inspect meu-jogo.ogv
-
-# Release Management & CI/CD
-ogv release keygen --out .ogv-key.json
-ogv release validate meu-jogo.ogv --base meu-jogo-anterior.ogv
-ogv release sign meu-jogo.ogv --key .ogv-key.json
-export OGV_TOKEN=ogv_ci_...
-ogv release create meu-jogo.ogv --upload --app meu-jogo --channel beta --signature meu-jogo.ogv.sig.json
-ogv release submit --app meu-jogo --version-id <versionId> --channel beta --confirm-review-terms
 ```
+
+Abra `meu-jogo.ogv` no inspetor do [Developer Center](https://chatvespera.vercel.app/ogv/developer) e execute em Modo Dev. Para automatizar upload, assinatura com o `releaseNumber` atribuído e submissão, consulte [Release Management e CI/CD](docs/RELEASE_MANAGEMENT.md).
 
 ---
 
@@ -118,10 +113,10 @@ Download direto: https://brnalemusic.github.io/ogv-sdk/downloads/ogv-sdk.js
 
 ## Documentação, Skills e Exemplos
 
-- [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md)
-- [`docs/SDK_REFERENCE.md`](docs/SDK_REFERENCE.md)
-- [`docs/OGV_FORMAT_SPEC.md`](docs/OGV_FORMAT_SPEC.md)
-- [`skills/`](skills/) — 11 skills `SKILL.md` para agentes de IA
+- [Índice completo da documentação](docs/README.md): Runtime, Studio, HTTP, publicação e distribuição.
+- [Primeiro pacote](docs/GETTING_STARTED.md) e [referência da CLI](docs/CLI_REFERENCE.md).
+- [Referência do SDK](docs/SDK_REFERENCE.md), [formato `.ogv`](docs/OGV_FORMAT_SPEC.md) e [imagens da Loja](docs/STORE_MEDIA.md).
+- [`skills/`](skills/) — 12 skills `SKILL.md` para agentes de IA. Carregue somente a especialidade necessária; consulte os guias para contratos e exemplos completos.
 - [`examples/`](examples/) — jogos (`ogv-snake`, `ogv-snake-v2`, `ogv-dodge`) e apps (`ogv-calculator`, `ogv-notes`, `ogv-notes-v2`, `ogv-diagnostics`) com 7 pacotes `.ogv` compilados em `examples/dist/`
 
 ---
@@ -130,7 +125,7 @@ Download direto: https://brnalemusic.github.io/ogv-sdk/downloads/ogv-sdk.js
 
 A versão do repositório inteiro é controlada pelo arquivo [`VERSION`](VERSION).
 
-1. Edite apenas a linha em `VERSION` (ex.: `1.0.1`).
+1. Edite apenas a linha em `VERSION`.
 2. Faça push na `main` (ou rode `npm run build` localmente).
 3. O script `scripts/sync-version.mjs` sincroniza `package.json`, `src/version.ts`, `browser/ogv-sdk.js`, `site/version.json`, `site/index.html`, `site/downloads/ogv-sdk.js` e `README.md`.
 4. O workflow `.github/workflows/release.yml` cria a tag/Release no GitHub (com artefatos) e publica `@brnalemusic/ogv-sdk` no GitHub Packages.

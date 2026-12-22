@@ -1,51 +1,20 @@
 ---
 name: ogv-testing
-version: "0.1.0-beta"
-description: Estratégia de testes unitários, smoke tests, validação de manifesto e verificação no Runtime real.
-triggers: [testes, test, smoke, debug, erro, validar, verificacao]
+description: Verifique manifesto, build, pacote, smoke do Studio e funcionamento no Runtime real.
 ---
 
-# Skill: `ogv-testing`
-
 ## Objetivo
-Validar deterministicamente pacotes, manifesto, integração com SDK, persistência e ciclo de vida antes de publicar.
 
-## Condições de utilização
-Use ao finalizar uma funcionalidade, corrigir falhas ou preparar submissão.
+Produzir evidência verificável para o artefato que será entregue.
 
-## Instruções
-1. Rode `npm run ogv -- validate .` para checar manifesto, arquivos obrigatórios e alertas de segurança.
-2. Rode `npm run ogv -- build .` para detectar referências relativas quebradas em `index.html`.
-3. Rode `npm run ogv -- pack . --out dist/<id>-<version>.ogv` e `npm run ogv -- inspect dist/<id>-<version>.ogv`.
-4. Teste no Runtime real (Preview do Studio, Developer Center ou importação local em `/ogv/library`):
-   - Abertura e sinalização `OGV.lifecycle.ready()`.
-   - Ausência de erros JavaScript nos logs da sessão.
-   - Persistência de dados após fechar e reabrir.
-   - Pausa, retomada e encerramento limpo.
-   - Teclado, mouse, controle e touch.
-
-## APIs disponíveis
-- `OGV.lifecycle.reportError(message, detail)`
-- Logs da sessão no OGV Runtime / Studio Preview / Developer Center.
-
-## Exemplos executáveis
-```bash
-npm run ogv -- validate ./meu-jogo
-npm run ogv -- build ./meu-jogo
-npm run ogv -- pack ./meu-jogo --out ./dist/meu-jogo.ogv
-npm run ogv -- inspect ./dist/meu-jogo.ogv
-```
-
-## Restrições
-- Nunca declare que um teste passou sem executá-lo.
-- Smoke tests automatizados não substituem avaliação manual de diversão ou balanceamento.
-
-## Erros comuns
-- Testar apenas abrindo `index.html` diretamente no navegador (sem CSP nem sandbox).
+1. Rode `ogv validate`, `ogv test`, `ogv pack` e `ogv inspect` após a última edição. No Studio, execute `build_and_pack` e `run_smoke_tests`.
+2. Examine diagnóstico, `mediaReport`, alertas e SHA-256. Checks estáticos e smoke não provam comportamento de GPU, mídia, áudio ou periféricos.
+3. Abra o pacote no Runtime e exercite boot, teclado/controle/toque, pausa, retomada e reabertura. Com saves, teste instalação nova, migração e recusa de `storage`.
+   Para upload assinado, preserve o SHA-256 testado, exija sucesso de `release create --key` (ou `--sign` com segredo do CI) e de `release verify --fingerprint` no mesmo pacote e versionId. Verifique rejeição de chave errada/ausente e hash divergente em ambiente de teste; não crie releases reais apenas para smoke tests. Registre separadamente validade criptográfica, estado de revisão e contrassinatura.
+4. Registre dispositivo, versão, hash, resultado e cenários ainda não executados.
 
 ## Critérios de validação
-- `inspect` retorna `valid: true` e zero erros.
-- Todos os fluxos principais verificados no Runtime isolado.
 
-## Referências
-- `docs/ogv/GETTING_STARTED.md`
+Use o mesmo artefato no aceite e no envio. Reporte testes realmente executados.
+
+Consulte [Testes](https://chatvespera.vercel.app/ogv/docs?doc=testes).
