@@ -1,32 +1,9 @@
 import { OGV_MANIFEST_SCHEMA_VERSION, OGV_RUNTIME_VERSION, OGV_VALID_INPUT_METHODS, OGV_VALID_ORIENTATIONS, OGV_VALID_PERMISSIONS, } from '../constants.js';
+import { compareSemver, isValidSemver } from '../semver.js';
 import { normalizeArchivePath } from './zip.js';
+export { compareSemver, isValidSemver } from '../semver.js';
 const APP_ID_RE = /^[a-z0-9][a-z0-9._-]{2,63}$/;
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 const VALID_AGE_RATINGS = new Set(['L', '10', '12', '14', '16', '18']);
-export function isValidSemver(value) {
-    return typeof value === 'string' && SEMVER_RE.test(value.trim());
-}
-export function compareSemver(a, b) {
-    const ma = SEMVER_RE.exec(a.trim());
-    const mb = SEMVER_RE.exec(b.trim());
-    if (!ma || !mb)
-        return 0;
-    for (let i = 1; i <= 3; i += 1) {
-        const na = Number.parseInt(ma[i], 10);
-        const nb = Number.parseInt(mb[i], 10);
-        if (na !== nb)
-            return na < nb ? -1 : 1;
-    }
-    const preA = ma[4];
-    const preB = mb[4];
-    if (!preA && preB)
-        return 1;
-    if (preA && !preB)
-        return -1;
-    if (preA && preB)
-        return preA.localeCompare(preB, 'en');
-    return 0;
-}
 export function checkRuntimeCompatibility(manifest, runtimeVersion = OGV_RUNTIME_VERSION) {
     const minReq = manifest.minRuntimeVersion;
     if (!isValidSemver(minReq)) {
@@ -333,6 +310,40 @@ export function validateOgvManifest(input) {
             message: 'offlineCompatible deve ser booleano (true ou false).',
         });
     }
+    // storageSchemaVersion & minCompatibleSaveVersion (optional save migration contract)
+    let storageSchemaVersion;
+    if (raw.storageSchemaVersion !== undefined) {
+        if (typeof raw.storageSchemaVersion !== 'number' ||
+            !Number.isSafeInteger(raw.storageSchemaVersion) ||
+            raw.storageSchemaVersion < 1 ||
+            raw.storageSchemaVersion > 10000) {
+            errors.push({
+                code: 'MANIFEST_INVALID_STORAGE_SCHEMA',
+                field: 'storageSchemaVersion',
+                message: 'storageSchemaVersion deve ser um número inteiro positivo (1–10000).',
+            });
+        }
+        else {
+            storageSchemaVersion = raw.storageSchemaVersion;
+        }
+    }
+    let minCompatibleSaveVersion;
+    if (raw.minCompatibleSaveVersion !== undefined) {
+        const effectiveSchema = storageSchemaVersion ?? 1;
+        if (typeof raw.minCompatibleSaveVersion !== 'number' ||
+            !Number.isSafeInteger(raw.minCompatibleSaveVersion) ||
+            raw.minCompatibleSaveVersion < 1 ||
+            raw.minCompatibleSaveVersion > effectiveSchema) {
+            errors.push({
+                code: 'MANIFEST_INVALID_MIN_SAVE_VERSION',
+                field: 'minCompatibleSaveVersion',
+                message: `minCompatibleSaveVersion deve ser um inteiro entre 1 e ${effectiveSchema}.`,
+            });
+        }
+        else {
+            minCompatibleSaveVersion = raw.minCompatibleSaveVersion;
+        }
+    }
     // Optional fields
     let screenshots;
     if (raw.screenshots !== undefined) {
@@ -451,6 +462,8 @@ export function validateOgvManifest(input) {
             icons,
             covers,
             offlineCompatible: raw.offlineCompatible,
+            ...(storageSchemaVersion !== undefined ? { storageSchemaVersion } : {}),
+            ...(minCompatibleSaveVersion !== undefined ? { minCompatibleSaveVersion } : {}),
             ...(graphics ? { graphics } : {}),
             ...(categories ? { categories } : {}),
             ...(screenshots ? { screenshots } : {}),

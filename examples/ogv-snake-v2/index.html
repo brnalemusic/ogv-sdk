@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#09090B" />
+    <title>OGV Snake v0.2.0</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell" id="shell">
+      <header class="hud">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-name">OGV SNAKE</span>
+          <span class="ver-pill">v0.2.0</span>
+        </div>
+
+        <div class="stats" aria-live="polite">
+          <div class="stat">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-value" id="score-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">COMBO</span>
+            <span class="stat-value stat-combo" id="combo-value">x1</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">BEST</span>
+            <span class="stat-value stat-best" id="best-value">0</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="icon-btn" id="pause-btn" aria-label="Pause game" title="Pause (P / Esc)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1.2"></rect>
+              <rect x="14" y="5" width="4" height="14" rx="1.2"></rect>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="stage" id="stage" aria-label="Snake game board">
+        <canvas id="game-canvas" width="600" height="600"></canvas>
+
+        <div class="overlay" id="overlay" role="dialog" aria-modal="false">
+          <div class="panel">
+            <p class="eyebrow" id="overlay-eyebrow">OPEN GAMING VESPERA · v0.2.0</p>
+            <h1 class="title" id="overlay-title">OGV Snake</h1>
+            <p class="subtitle" id="overlay-subtitle">
+              Chain fast energy nodes for x2/x3 combos. Choose your speed mode below.
+            </p>
+
+            <div class="speed-row" id="speed-row" role="group" aria-label="Speed mode">
+              <button type="button" class="mode-btn" data-speed="chill">Chill</button>
+              <button type="button" class="mode-btn active" data-speed="classic">Classic</button>
+              <button type="button" class="mode-btn" data-speed="turbo">Turbo</button>
+            </div>
+
+            <p class="profile-meta" id="profile-meta">Games: 0 · Apples: 0 · Schema v2</p>
+
+            <div class="btn-row">
+              <button type="button" class="primary-btn" id="primary-btn">Play</button>
+            </div>
+
+            <p class="hint" id="control-hint">Arrows / WASD · P pause · Enter start</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="dock">
+        <div class="dpad" id="dpad" aria-label="Touch directional pad">
+          <button type="button" class="dpad-btn" data-dir="up" aria-label="Up">▲</button>
+          <div class="dpad-mid">
+            <button type="button" class="dpad-btn" data-dir="left" aria-label="Left">◀</button>
+            <button type="button" class="dpad-btn" data-dir="down" aria-label="Down">▼</button>
+            <button type="button" class="dpad-btn" data-dir="right" aria-label="Right">▶</button>
+          </div>
+        </div>
+        <p class="footer-meta">Swipe or tap · <span id="method-pill">KEYBOARD</span></p>
+      </footer>
+    </main>
+    <script src="./main.js" defer></script>
+  </body>
+</html>

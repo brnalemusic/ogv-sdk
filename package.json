@@ -1,6 +1,6 @@
 {
   "name": "@brnalemusic/ogv-sdk",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "description": "Open Gaming Vespera (OGV) — SDK oficial, especificação .ogv e CLI global (beta inicial)",
   "type": "module",
   "main": "./dist/index.js",
@@ -17,6 +17,22 @@
     "./format": {
       "types": "./dist/format/index.d.ts",
       "import": "./dist/format/index.js"
+    },
+    "./semver": {
+      "types": "./dist/semver.d.ts",
+      "import": "./dist/semver.js"
+    },
+    "./trust": {
+      "types": "./dist/trust.d.ts",
+      "import": "./dist/trust.js"
+    },
+    "./diff": {
+      "types": "./dist/diff.d.ts",
+      "import": "./dist/diff.js"
+    },
+    "./rollout": {
+      "types": "./dist/rollout.d.ts",
+      "import": "./dist/rollout.js"
     },
     "./browser": "./browser/ogv-sdk.js"
   },

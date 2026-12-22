@@ -28,6 +28,96 @@ export function createOgvSdkClient(transport, config = {}) {
         if (perm)
             grantedPerms.add(perm);
     });
+    const storageApi = {
+        get: (key) => transport.call('storage.get', { key }),
+        set: (key, value) => transport.call('storage.set', { key, value }),
+        remove: (key) => transport.call('storage.remove', { key }),
+        clear: () => transport.call('storage.clear'),
+        keys: () => transport.call('storage.keys'),
+        getQuota: () => transport.call('storage.getQuota'),
+    };
+    const savesApi = {
+        saveSlot: (slot, data, meta = null) => transport.call('saves.saveSlot', {
+            slot,
+            data,
+            meta,
+        }),
+        loadSlot: (slot) => transport.call('saves.loadSlot', { slot }),
+        listSlots: () => transport.call('saves.listSlots'),
+        deleteSlot: (slot) => transport.call('saves.deleteSlot', { slot }),
+        getSchemaVersion: () => transport.call('saves.getSchemaVersion'),
+        setSchemaVersion: (version) => transport.call('saves.setSchemaVersion', {
+            version,
+        }),
+        createBackup: (label) => transport.call('saves.createBackup', label ? { label } : {}),
+        listBackups: () => transport.call('saves.listBackups'),
+        restoreBackup: (backupId) => transport.call('saves.restoreBackup', { backupId }),
+        migrate: async (options) => {
+            const fromVersion = await savesApi.getSchemaVersion();
+            if (fromVersion >= options.targetVersion) {
+                return {
+                    migrated: false,
+                    fromVersion,
+                    toVersion: fromVersion,
+                    stepsRun: [],
+                };
+            }
+            const sortedSteps = [...options.steps]
+                .filter((s) => s.fromVersion >= fromVersion && s.toVersion <= options.targetVersion && s.toVersion > s.fromVersion)
+                .sort((a, b) => a.fromVersion - b.fromVersion);
+            let backupId;
+            if (options.backupBeforeDestructive !== false) {
+                const bak = await savesApi.createBackup(`pre-migrate-v${fromVersion}-to-v${options.targetVersion}`);
+                backupId = bak.backupId;
+            }
+            const stepsRun = [];
+            let current = fromVersion;
+            try {
+                while (current < options.targetVersion) {
+                    const step = sortedSteps.find((s) => s.fromVersion === current);
+                    if (!step) {
+                        throw new Error(`Etapa de migração ausente para schema v${current} -> v${options.targetVersion}.`);
+                    }
+                    await step.migrate({ storage: storageApi, saves: savesApi });
+                    stepsRun.push(step.name ?? `v${step.fromVersion}->v${step.toVersion}`);
+                    current = step.toVersion;
+                }
+                await savesApi.setSchemaVersion(options.targetVersion);
+                return {
+                    migrated: true,
+                    fromVersion,
+                    toVersion: options.targetVersion,
+                    stepsRun,
+                    ...(backupId ? { backupId } : {}),
+                };
+            }
+            catch (err) {
+                const message = err instanceof Error ? err.message : String(err);
+                let rolledBack = false;
+                if (backupId) {
+                    try {
+                        await savesApi.restoreBackup(backupId);
+                        rolledBack = true;
+                    }
+                    catch {
+                        rolledBack = false;
+                    }
+                }
+                if (options.throwOnError) {
+                    throw err;
+                }
+                return {
+                    migrated: false,
+                    fromVersion,
+                    toVersion: fromVersion,
+                    stepsRun,
+                    ...(backupId ? { backupId } : {}),
+                    rolledBack,
+                    error: message,
+                };
+            }
+        },
+    };
     return {
         version: sdkVersion,
         system: {
@@ -61,24 +151,8 @@ export function createOgvSdkClient(transport, config = {}) {
             rumble: (durationMs, intensity = 0.6, index = 0) => transport.call('input.rumble', { durationMs, intensity, index }),
             getBindings: () => transport.call('input.getBindings'),
         },
-        storage: {
-            get: (key) => transport.call('storage.get', { key }),
-            set: (key, value) => transport.call('storage.set', { key, value }),
-            remove: (key) => transport.call('storage.remove', { key }),
-            clear: () => transport.call('storage.clear'),
-            keys: () => transport.call('storage.keys'),
-            getQuota: () => transport.call('storage.getQuota'),
-        },
-        saves: {
-            saveSlot: (slot, data, meta = null) => transport.call('saves.saveSlot', {
-                slot,
-                data,
-                meta,
-            }),
-            loadSlot: (slot) => transport.call('saves.loadSlot', { slot }),
-            listSlots: () => transport.call('saves.listSlots'),
-            deleteSlot: (slot) => transport.call('saves.deleteSlot', { slot }),
-        },
+        storage: storageApi,
+        saves: savesApi,
         display: {
             getViewport: () => transport.call('display.getViewport'),
             requestFullscreen: () => transport.call('display.requestFullscreen'),

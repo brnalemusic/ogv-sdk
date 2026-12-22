@@ -9,5 +9,9 @@ export {
 } from './version.js';
 export * from './constants.js';
 export * from './types.js';
+export * from './semver.js';
+export * from './trust.js';
+export * from './diff.js';
+export * from './rollout.js';
 export * from './format/index.js';
 export * from './sdk/index.js';

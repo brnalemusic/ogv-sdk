@@ -79,10 +79,10 @@ test('CLI end-to-end: version, init, validate, build, test, pack, inspect', asyn
   }
 });
 
-test('todos os 5 pacotes .ogv de referência passam em ogv inspect', async () => {
+test('todos os 7 pacotes .ogv de referência passam em ogv inspect', async () => {
   const distDir = path.join(root, 'examples', 'dist');
   const files = (await fs.readdir(distDir)).filter((f) => f.endsWith('.ogv')).sort();
-  assert.equal(files.length, 5);
+  assert.equal(files.length, 7);
 
   for (const file of files) {
     const res = runBin(['inspect', path.join(distDir, file)]);

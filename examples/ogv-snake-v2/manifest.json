@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "ogv-snake",
+  "name": "OGV Snake",
+  "description": "Minimalist obsidian Snake crafted for Open Gaming Vespera (OGV) with Canvas 2D rendering, selectable Speed Modes (Chill/Classic/Turbo), Combo Multiplier, persistent lifetime stats, v1→v2 save migration, achievements, cooperative pause, and full keyboard, mouse, gamepad, and touch controls.",
+  "version": "0.2.0",
+  "developer": {
+    "id": "ogv-community",
+    "name": "OGV Developer"
+  },
+  "type": "game",
+  "entry": "index.html",
+  "minRuntimeVersion": "0.1.0",
+  "sdkVersion": "0.1.0",
+  "inputMethods": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "orientations": [
+    "any",
+    "landscape",
+    "portrait"
+  ],
+  "permissions": [
+    "storage",
+    "achievements"
+  ],
+  "icons": {
+    "default": "assets/icon.svg"
+  },
+  "covers": {
+    "landscape": "assets/cover.svg"
+  },
+  "offlineCompatible": true,
+  "storageSchemaVersion": 2,
+  "minCompatibleSaveVersion": 1,
+  "graphics": {
+    "canvas2d": true,
+    "minFpsTarget": 60
+  },
+  "categories": [
+    "arcade",
+    "classic"
+  ],
+  "publish": {
+    "license": "MIT",
+    "tags": [
+      "snake",
+      "arcade",
+      "minimalist",
+      "obsidian",
+      "combo"
+    ],
+    "ageRating": "L",
+    "releaseNotes": "v0.2.0: Adds Speed Modes (Chill, Classic, Turbo), Combo Multiplier (x2/x3), lifetime stats profile, and automatic v1→v2 save migration preserving legacy ogv-snake:best.",
+    "pricingTier": "free"
+  }
+}

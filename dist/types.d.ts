@@ -46,13 +46,300 @@ export interface OgvManifestV1 {
     icons: OgvManifestIcons;
     covers: OgvManifestCovers;
     offlineCompatible: boolean;
+    storageSchemaVersion?: number;
+    minCompatibleSaveVersion?: number;
     graphics?: OgvGraphicsRequirements;
     categories?: string[];
     screenshots?: string[];
     publish?: OgvPublishMetadata;
 }
 export type OgvRuntimeState = 'installed' | 'initializing' | 'running' | 'background' | 'suspended' | 'terminating' | 'terminated' | 'failed';
-export type OgvSubmissionStatus = 'draft' | 'uploading' | 'validating' | 'validation_failed' | 'pending_review' | 'in_review' | 'changes_requested' | 'rejected' | 'approved' | 'published' | 'suspended' | 'removed';
+export type OgvSubmissionStatus = 'draft' | 'uploading' | 'validating' | 'validation_failed' | 'pending_review' | 'in_review' | 'changes_requested' | 'rejected' | 'cancelled' | 'approved' | 'scheduled' | 'published' | 'suspended' | 'archived' | 'revoked' | 'removed';
+export type OgvReleaseChannel = 'stable' | 'beta' | 'alpha';
+export type OgvCollaboratorRole = 'owner' | 'maintainer' | 'developer' | 'release_manager' | 'viewer';
+export type OgvRolloutStatus = 'idle' | 'active' | 'paused' | 'completed' | 'halted';
+export type OgvRolloutPercentage = 1 | 5 | 10 | 25 | 50 | 100;
+export interface OgvCollaboratorRecord {
+    uid: string;
+    email?: string;
+    displayName: string;
+    role: OgvCollaboratorRole;
+    addedAt: string;
+    addedByUid: string;
+    updatedAt: string;
+}
+export interface OgvOwnershipHistoryEntry {
+    fromUid: string | null;
+    toUid: string;
+    toName: string;
+    transferredAt: string;
+    transferId?: string;
+    reason?: string;
+}
+export interface OgvOwnershipTransferRequest {
+    id: string;
+    appInternalId: string;
+    packageId: string;
+    fromUid: string;
+    toUid: string;
+    toEmail?: string;
+    status: 'pending_acceptance' | 'completed' | 'cancelled' | 'expired';
+    createdAt: string;
+    expiresAt: string;
+    fromReauthAt: string;
+    toReauthAt?: string;
+    completedAt?: string;
+    revokedKeyIds?: string[];
+}
+export interface OgvDeveloperKeyRecord {
+    keyId: string;
+    ownerUid: string;
+    label: string;
+    algorithm: 'Ed25519';
+    publicKeySpkiBase64: string;
+    fingerprint: string;
+    status: 'active' | 'revoked';
+    createdAt: string;
+    revokedAt?: string;
+    revocationReason?: string;
+    revokedByUid?: string;
+}
+export interface OgvDeveloperSignature {
+    algorithm: 'Ed25519';
+    keyId: string;
+    keyFingerprint: string;
+    publicKeySpkiBase64: string;
+    signedByUid: string;
+    signedAt: string;
+    payloadSha256: string;
+    signatureBase64: string;
+}
+export interface OgvAuthorityCountersignature {
+    algorithm: 'Ed25519';
+    authorityKeyId: string;
+    authorityFingerprint: string;
+    policyVersion: number;
+    countersignedAt: string;
+    countersignedByUid: string;
+    payloadSha256: string;
+    signatureBase64: string;
+}
+export interface OgvRolloutState {
+    status: OgvRolloutStatus;
+    percentage: OgvRolloutPercentage;
+    cohortSalt: string;
+    startedAt: string;
+    updatedAt: string;
+    pausedAt?: string | null;
+    haltedAt?: string | null;
+    haltReason?: string | null;
+    eligibleChecksCount: number;
+    deliveredCount: number;
+    failureReportsCount: number;
+}
+export interface OgvReleaseSchedule {
+    mode: 'immediate' | 'manual' | 'scheduled';
+    scheduledAt?: string | null;
+    timezone?: string | null;
+    scheduledByUid?: string | null;
+    cancelledAt?: string | null;
+    executedAt?: string | null;
+}
+export interface OgvCriticalSecurityClassification {
+    isCritical: boolean;
+    mandatory: boolean;
+    advisoryId?: string | null;
+    severity?: 'high' | 'critical';
+    summary?: string | null;
+    requestedByDeveloper?: boolean;
+    developerJustification?: string | null;
+    approvedByAdminUid?: string | null;
+    approvedAt?: string | null;
+    blockPreviousVersions?: boolean;
+}
+export interface OgvBehavioralAnalysisSummary {
+    executed: boolean;
+    passed: boolean;
+    ranAt: string;
+    environment: 'jsdom-sandbox';
+    readySignaled: boolean;
+    runtimeErrors: string[];
+    warnings: string[];
+    durationMs: number;
+}
+export interface OgvVersionDiffReport {
+    baseVersionId: string | null;
+    baseVersion: string | null;
+    targetVersion: string;
+    generatedAt: string;
+    filesAdded: Array<{
+        path: string;
+        sha256: string;
+        bytes: number;
+    }>;
+    filesRemoved: Array<{
+        path: string;
+        sha256: string;
+        bytes: number;
+    }>;
+    filesModified: Array<{
+        path: string;
+        oldSha256: string;
+        newSha256: string;
+        oldBytes: number;
+        newBytes: number;
+        byteDelta: number;
+    }>;
+    unchangedFileCount: number;
+    manifestChanges: Array<{
+        field: string;
+        before: unknown;
+        after: unknown;
+        sensitive: boolean;
+    }>;
+    entryChanged: boolean;
+    permissionsDelta: {
+        added: OgvPermission[];
+        removed: OgvPermission[];
+        unchanged: OgvPermission[];
+    };
+    dependenciesDelta: {
+        added: string[];
+        removed: string[];
+    };
+    apisDelta: {
+        added: string[];
+        removed: string[];
+    };
+    storageChanges: {
+        schemaVersionBefore: number;
+        schemaVersionAfter: number;
+        minCompatibleBefore: number;
+        minCompatibleAfter: number;
+        storageKeysAdded: string[];
+        storageKeysRemoved: string[];
+    };
+    runtimeCompatibilityDelta: {
+        minRuntimeBefore: string | null;
+        minRuntimeAfter: string;
+        sdkBefore: string | null;
+        sdkAfter: string;
+        changed: boolean;
+    };
+    communicationDelta: {
+        added: string[];
+        removed: string[];
+    };
+    securityAlertsDelta: {
+        introduced: OgvSecurityAlert[];
+        resolved: OgvSecurityAlert[];
+        persistent: OgvSecurityAlert[];
+    };
+    sensitiveFlags: string[];
+    riskLevel: 'low' | 'medium' | 'high' | 'critical';
+}
+export interface OgvChannelReleasePointer {
+    channel: OgvReleaseChannel;
+    activeVersionId: string | null;
+    activeVersion: string | null;
+    activeReleaseNumber: number | null;
+    activeSha256: string | null;
+    previousVersionId: string | null;
+    previousVersion: string | null;
+    rollout: OgvRolloutState | null;
+    updatedAt: string;
+}
+export interface OgvRollbackAuthorization {
+    targetVersionId: string;
+    targetVersion: string;
+    targetReleaseNumber: number;
+    targetSha256: string;
+    authorizedAt: string;
+    authorizedByUid: string;
+    reason: string;
+    allowVulnerableOverride?: boolean;
+}
+export interface OgvRevokedReleaseEntry {
+    versionId: string;
+    version: string;
+    packageSha256: string;
+    revokedAt: string;
+    reason: string;
+    blockExecution: boolean;
+}
+export interface OgvSignedDistributionReleaseEntry {
+    versionId: string;
+    version: string;
+    releaseNumber: number;
+    channel: OgvReleaseChannel;
+    packageSha256: string;
+    compressedBytes: number;
+    uncompressedBytes: number;
+    minRuntimeVersion: string;
+    sdkVersion: string;
+    permissions: OgvPermission[];
+    storageSchemaVersion: number;
+    minCompatibleSaveVersion: number;
+    releaseNotes?: string;
+    publishedAt: string;
+    developerSignature: OgvDeveloperSignature | null;
+    authorityCountersignature: OgvAuthorityCountersignature | null;
+    criticalSecurity?: OgvCriticalSecurityClassification | null;
+}
+export interface OgvSignedDistributionMetadataPayload {
+    schemaVersion: 1;
+    policyVersion: number;
+    appInternalId: string;
+    packageId: string;
+    metadataSequence: number;
+    issuedAt: string;
+    expiresAt: string;
+    storeStatus: 'published' | 'suspended' | 'removed';
+    channels: Record<OgvReleaseChannel, OgvChannelReleasePointer>;
+    releases: Record<string, OgvSignedDistributionReleaseEntry>;
+    authorizedRollbacks: Partial<Record<OgvReleaseChannel, OgvRollbackAuthorization>>;
+    revokedReleases: OgvRevokedReleaseEntry[];
+    revokedKeyIds: string[];
+}
+export interface OgvSignedDistributionMetadata {
+    payload: OgvSignedDistributionMetadataPayload;
+    authorityKeyId: string;
+    authorityPublicKeySpkiBase64: string;
+    payloadSha256: string;
+    signatureBase64: string;
+}
+export type OgvCiTokenScope = 'release:create' | 'release:validate' | 'release:submit' | 'release:status' | 'release:cancel' | 'release:promote' | 'release:rollout';
+export interface OgvCiTokenRecord {
+    id: string;
+    ownerUid: string;
+    appInternalId?: string | null;
+    label: string;
+    tokenPrefix: string;
+    tokenHash: string;
+    scopes: OgvCiTokenScope[];
+    status: 'active' | 'revoked';
+    createdAt: string;
+    expiresAt?: string | null;
+    lastUsedAt?: string | null;
+    revokedAt?: string | null;
+}
+export interface OgvAppUpdatePreferences {
+    autoUpdate: boolean;
+    channel: OgvReleaseChannel;
+    experimentalOptInAt?: string | null;
+}
+export interface OgvInstallHistoryEntry {
+    id: string;
+    appId: string;
+    fromVersion: string | null;
+    toVersion: string;
+    channel: OgvReleaseChannel;
+    action: 'install' | 'update' | 'rollback' | 'recover' | 'channel_switch' | 'uninstall';
+    packageSha256: string;
+    status: 'completed' | 'failed' | 'rolled_back';
+    timestamp: string;
+    detail?: string;
+}
 export type OgvSubmissionActorRole = 'developer' | 'system' | 'admin';
 export type OgvStoreAvailability = 'available' | 'installed' | 'update_available' | 'incompatible' | 'removed' | 'unavailable';
 export interface OgvValidationIssue {
@@ -112,6 +399,17 @@ export interface OgvInstalledAppRecord {
     revoked?: boolean;
     revocationReason?: string;
     storageBackend: 'opfs' | 'indexeddb';
+    appInternalId?: string;
+    releaseNumber?: number;
+    channel?: OgvReleaseChannel;
+    storageSchemaVersion?: number;
+    minCompatibleSaveVersion?: number;
+    lastMetadataSequence?: number;
+    previousVersion?: string | null;
+    previousPackageSha256?: string | null;
+    developerKeyId?: string | null;
+    authorityKeyId?: string | null;
+    blockExecution?: boolean;
 }
 export interface OgvSessionLogEntry {
     id: string;
@@ -175,6 +473,17 @@ export interface OgvStoreListing {
         compressedBytes: number;
     }>;
     source?: 'community' | 'official' | 'studio';
+    appInternalId?: string;
+    channels?: Partial<Record<OgvReleaseChannel, {
+        version: string;
+        versionId: string;
+        releaseNumber: number;
+        packageSha256: string;
+        publishedAt: string;
+    }>>;
+    signedMetadata?: OgvSignedDistributionMetadata | null;
+    criticalAdvisory?: OgvCriticalSecurityClassification | null;
+    ownershipHistory?: OgvOwnershipHistoryEntry[];
 }
 export interface OgvVersionRecord {
     id: string;
@@ -200,6 +509,28 @@ export interface OgvVersionRecord {
     fileList: string[];
     releaseNotes?: string;
     origin: 'upload' | 'studio';
+    appInternalId?: string;
+    releaseNumber?: number;
+    revisionNumber?: number;
+    channel?: OgvReleaseChannel;
+    developerSignature?: OgvDeveloperSignature | null;
+    authorityCountersignature?: OgvAuthorityCountersignature | null;
+    diffReport?: OgvVersionDiffReport | null;
+    behavioralAnalysis?: OgvBehavioralAnalysisSummary | null;
+    rollout?: OgvRolloutState | null;
+    schedule?: OgvReleaseSchedule | null;
+    criticalSecurity?: OgvCriticalSecurityClassification | null;
+    revoked?: boolean;
+    revokedAt?: string | null;
+    revocationReason?: string | null;
+    blockExecution?: boolean;
+    archived?: boolean;
+    archivedAt?: string | null;
+    voluntarilySuspended?: boolean;
+    voluntarySuspensionReason?: string | null;
+    promotedFromVersionId?: string | null;
+    promotedFromChannel?: OgvReleaseChannel | null;
+    idempotencyKey?: string | null;
 }
 export interface OgvSubmissionHistoryItem {
     at: string;
@@ -326,4 +657,6 @@ export interface OgvStudioProject {
     latestRunId: string | null;
     latestArtifact: OgvStudioArtifact | null;
     lastRunStatus: OgvStudioRun['status'] | null;
+    linkedAppId?: string | null;
+    linkedAppInternalId?: string | null;
 }

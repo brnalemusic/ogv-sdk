@@ -1,6 +1,6 @@
 # Especificação do Formato `.ogv` (Schema v1)
 
-> **Versão:** `0.1.0-beta` · **Extensão:** `.ogv` · **Container:** PKZIP (Store / Deflate, UTF-8)
+> **Versão:** `0.2.0-beta.1` · **Extensão:** `.ogv` · **Container:** PKZIP (Store / Deflate, UTF-8)
 
 ## 1. Visão Geral
 
@@ -43,6 +43,8 @@ Extensões proibidas (bloqueadas com erro crítico): `.exe`, `.dll`, `.so`, `.dy
 | `icons` | `{ default, maskable? }` | Sim | Caminhos relativos dos ícones |
 | `covers` | `{ landscape, portrait? }` | Sim | Caminhos relativos das capas |
 | `offlineCompatible` | `boolean` | Sim | Indica suporte completo offline |
+| `storageSchemaVersion` | `number` | Não | Inteiro `1–10000` indicando a versão do schema de saves/storage |
+| `minCompatibleSaveVersion` | `number` | Não | Inteiro `1..storageSchemaVersion` indicando a menor versão de save compatível |
 | `graphics` | `object` | Não | `{ webgl?, webgpu?, canvas2d?, wasm?, minFpsTarget? }` |
 | `categories` | `string[]` | Não | Até 5 categorias |
 | `screenshots` | `string[]` | Não | Até 10 caminhos relativos de capturas |
@@ -75,14 +77,22 @@ O comando `ogv pack` ignora `node_modules`, `.git`, `.ogv-build` e arquivos `*.o
 - Rejeição automática de links simbólicos UNIX, entradas encriptadas e entradas duplicadas.
 - Verificação CRC-32 por entrada.
 - Timestamp DOS fixo (`1980-01-01`) e ordenação alfabética das entradas para **hash SHA-256 determinístico**.
-- Verificação de compatibilidade SemVer (`runtimeVersion >= minRuntimeVersion`).
+- Verificação de compatibilidade SemVer 2.0.0 estrita (`runtimeVersion >= minRuntimeVersion`; sem comparação lexicográfica simples).
 
-## 5. Empacotamento via CLI
+## 5. Assinatura Ed25519 e Análise Diferencial
+
+Releases oficiais são vinculadas à identidade permanente do aplicativo (`internalId` + `packageId`) e ao hash SHA-256 imutável do artefato:
+- **Assinatura do desenvolvedor (Ed25519)**: gerada localmente com `ogv release keygen` / `ogv release sign` sobre o payload canônico (`type: 'ogv.release.signature.v1'`, `appInternalId`, `packageId`, `version`, `releaseNumber`, `channel`, `packageSha256`, `manifestSha256`, `developerKeyId`).
+- **Contrassinatura da OGV Trust Authority**: adicionada apenas após revisão administrativa aprovada.
+- **Análise diferencial (`compareOgvPackages`)**: compara arquivos/hashes, manifesto, entrypoint, dependências, APIs, comunicação, schema de storage e alertas de segurança em relação à versão aprovada anterior. Complementa (nunca substitui) a inspeção integral do novo pacote.
+
+## 6. Empacotamento e Release via CLI
 
 ```bash
-npm run ogv -- init ./meu-jogo --id meu-jogo --name "Meu Jogo" --type game --developer "Seu Nome"
-npm run ogv -- validate ./meu-jogo
-npm run ogv -- build ./meu-jogo --out ./meu-jogo/.ogv-build
-npm run ogv -- pack ./meu-jogo --out ./dist/meu-jogo-0.1.0.ogv
-npm run ogv -- inspect ./dist/meu-jogo-0.1.0.ogv
+ogv init ./meu-jogo --id meu-jogo --name "Meu Jogo" --type game --developer "Seu Nome"
+ogv validate ./meu-jogo
+ogv build ./meu-jogo --out ./meu-jogo/.ogv-build
+ogv pack ./meu-jogo --out ./dist/meu-jogo-0.2.0.ogv
+ogv inspect ./dist/meu-jogo-0.2.0.ogv
+ogv release validate ./dist/meu-jogo-0.2.0.ogv --base ./dist/meu-jogo-0.1.0.ogv
 ```

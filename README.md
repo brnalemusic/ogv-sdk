@@ -1,4 +1,4 @@
-# OGV SDK — <!-- VERSION:START -->v0.1.0-beta.1<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v0.2.0-beta.1<!-- VERSION:END -->
 
 > **Beta inicial em produção.** O Open Gaming Vespera (OGV) está em evolução ativa antes da versão `1.0`. APIs, CLI e formato `.ogv` já são funcionais e prontos para uso real.
 
@@ -43,6 +43,16 @@ npm install -g @brnalemusic/ogv-sdk
 | `ogv test <dir>` | Roda checks de manifesto, build, referências locais/externas, scan contra `eval()`/`new Function()`, `OGV.lifecycle.ready()` e round-trip `.ogv`. |
 | `ogv pack <dir> [--out <arquivo.ogv>]` | Empacota em `.ogv` (ZIP determinístico) e retorna SHA-256 e tamanhos. |
 | `ogv inspect <arquivo.ogv>` | Inspeciona um pacote `.ogv` (manifesto, entradas, CRC-32, SHA-256, compatibilidade e alertas). |
+| `ogv release keygen [--out <chave.json>]` | Gera par de chaves Ed25519 para assinatura de releases (chave privada fica somente no arquivo local). |
+| `ogv release create <dir\|.ogv> [--upload] [--channel ...]` | Prepara uma release local ou envia diretamente para quarentena com `Idempotency-Key`. |
+| `ogv release validate <dir\|.ogv> [--base <anterior.ogv>]` | Valida SemVer 2.0.0, compatibilidade, segurança e gera diff diferencial contra a versão anterior. |
+| `ogv release sign <arquivo.ogv> --key <chave.json> [--upload]` | Assina o artefato com Ed25519 e opcionalmente anexa a assinatura à release no portal. |
+| `ogv release submit --app <id> --version-id <vid> --confirm-review-terms` | Envia uma release em quarentena para revisão administrativa (~10 dias úteis estimados). |
+| `ogv release status --app <id> [--version-id <vid>]` | Consulta o status de uma release ou de todos os canais/versões do app. |
+| `ogv release history --app <id> [--limit <n>]` | Lista o histórico ordenado por SemVer 2.0.0. |
+| `ogv release cancel --app <id> --version-id <vid>` | Cancela uma submissão ainda não publicada. |
+| `ogv release promote --app <id> --version-id <vid> --to <canal>` | Promove uma release aprovada/contrassinada sem reconstrução (hash idêntico). |
+| `ogv release rollout --app <id> --channel <canal> --action <...>` | Controla staged rollout determinístico (`start`, `increase`, `pause`, `resume`, `halt`). |
 | `ogv version` | Exibe a versão instalada da CLI (`--version` / `-v`). |
 | `ogv update [--check] [--force]` | Verifica ou instala automaticamente a versão mais recente publicada no GitHub. |
 | `ogv help` | Mostra o guia de uso rápido (`--help` / `-h`). |
@@ -59,6 +69,14 @@ ogv validate meu-jogo
 ogv test meu-jogo
 ogv pack meu-jogo --out meu-jogo.ogv
 ogv inspect meu-jogo.ogv
+
+# Release Management & CI/CD
+ogv release keygen --out .ogv-key.json
+ogv release validate meu-jogo.ogv --base meu-jogo-anterior.ogv
+ogv release sign meu-jogo.ogv --key .ogv-key.json
+export OGV_TOKEN=ogv_ci_...
+ogv release create meu-jogo.ogv --upload --app meu-jogo --channel beta --signature meu-jogo.ogv.sig.json
+ogv release submit --app meu-jogo --version-id <versionId> --channel beta --confirm-review-terms
 ```
 
 ---
@@ -78,6 +96,10 @@ Subpath exports disponíveis:
 - `@brnalemusic/ogv-sdk`
 - `@brnalemusic/ogv-sdk/sdk`
 - `@brnalemusic/ogv-sdk/format`
+- `@brnalemusic/ogv-sdk/semver`
+- `@brnalemusic/ogv-sdk/trust`
+- `@brnalemusic/ogv-sdk/diff`
+- `@brnalemusic/ogv-sdk/rollout`
 - `@brnalemusic/ogv-sdk/browser`
 
 No navegador (standalone dev guard):
@@ -96,7 +118,7 @@ Download direto: https://brnalemusic.github.io/ogv-sdk/downloads/ogv-sdk.js
 - [`docs/SDK_REFERENCE.md`](docs/SDK_REFERENCE.md)
 - [`docs/OGV_FORMAT_SPEC.md`](docs/OGV_FORMAT_SPEC.md)
 - [`skills/`](skills/) — 11 skills `SKILL.md` para agentes de IA
-- [`examples/`](examples/) — 2 jogos (`ogv-snake`, `ogv-dodge`) e 3 apps (`ogv-calculator`, `ogv-notes`, `ogv-diagnostics`) com `.ogv` compilados em `examples/dist/`
+- [`examples/`](examples/) — jogos (`ogv-snake`, `ogv-snake-v2`, `ogv-dodge`) e apps (`ogv-calculator`, `ogv-notes`, `ogv-notes-v2`, `ogv-diagnostics`) com 7 pacotes `.ogv` compilados em `examples/dist/`
 
 ---
 

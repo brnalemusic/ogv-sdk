@@ -71,6 +71,41 @@ export interface OgvSdkSaveSlotRecord<T = unknown> {
   savedAt: string;
 }
 
+export interface OgvSdkSaveBackupMeta {
+  backupId: string;
+  label: string | null;
+  schemaVersion: number;
+  entryCount: number;
+  createdAt: string;
+}
+
+export interface OgvSdkSaveMigrationStep {
+  fromVersion: number;
+  toVersion: number;
+  name?: string;
+  migrate: (ctx: {
+    storage: OgvSdk['storage'];
+    saves: OgvSdk['saves'];
+  }) => Promise<void> | void;
+}
+
+export interface OgvSdkSaveMigrationOptions {
+  targetVersion: number;
+  steps: readonly OgvSdkSaveMigrationStep[];
+  backupBeforeDestructive?: boolean;
+  throwOnError?: boolean;
+}
+
+export interface OgvSdkSaveMigrationResult {
+  migrated: boolean;
+  fromVersion: number;
+  toVersion: number;
+  stepsRun: string[];
+  backupId?: string;
+  rolledBack?: boolean;
+  error?: string;
+}
+
 export interface OgvSdkAchievement {
   id: string;
   title: string;
@@ -134,6 +169,14 @@ export interface OgvSdk {
     loadSlot<T = unknown>(slot: string): Promise<OgvSdkSaveSlotRecord<T> | null>;
     listSlots(): Promise<OgvSdkSaveSlotMeta[]>;
     deleteSlot(slot: string): Promise<{ ok: boolean }>;
+    getSchemaVersion(): Promise<number>;
+    setSchemaVersion(version: number): Promise<{ ok: boolean; schemaVersion: number }>;
+    createBackup(label?: string): Promise<OgvSdkSaveBackupMeta>;
+    listBackups(): Promise<OgvSdkSaveBackupMeta[]>;
+    restoreBackup(
+      backupId: string
+    ): Promise<{ ok: boolean; restoredEntries: number; schemaVersion: number }>;
+    migrate(options: OgvSdkSaveMigrationOptions): Promise<OgvSdkSaveMigrationResult>;
   };
   display: {
     getViewport(): Promise<OgvSdkViewport>;

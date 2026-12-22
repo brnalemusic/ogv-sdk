@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { buildProject, createProjectTemplate, inspectOgvPackage, packProject, validateProjectFiles, } from '../format/packager.js';
 import { OGV_CLI_VERSION, OGV_DOCS_URL, OGV_REPO, OGV_SITE_URL } from '../version.js';
+import { runReleaseCommand } from './release.js';
 import { testProjectFiles } from './tester.js';
 import { checkForUpdates, performSelfUpdate } from './updater.js';
 function parseArgs(argv) {
@@ -10,14 +11,19 @@ function parseArgs(argv) {
     for (let i = 0; i < argv.length; i += 1) {
         const token = argv[i];
         if (token.startsWith('--')) {
-            const key = token.slice(2);
+            const body = token.slice(2);
+            const eqIdx = body.indexOf('=');
+            if (eqIdx > 0) {
+                flags[body.slice(0, eqIdx)] = body.slice(eqIdx + 1);
+                continue;
+            }
             const next = argv[i + 1];
             if (next && !next.startsWith('--')) {
-                flags[key] = next;
+                flags[body] = next;
                 i += 1;
             }
             else {
-                flags[key] = true;
+                flags[body] = true;
             }
         }
         else if (token.startsWith('-') && token.length === 2) {
@@ -59,6 +65,7 @@ Uso:
   ogv test <dir>
   ogv pack <dir> [--out <arquivo.ogv>]
   ogv inspect <arquivo.ogv>
+  ogv release <create|validate|sign|submit|status|history|cancel|promote|rollout|keygen>
   ogv version
   ogv update [--check] [--force]
   ogv help
@@ -101,6 +108,13 @@ export async function runCli(argv) {
         });
         console.log(res.message);
         return res.ok ? 0 : 1;
+    }
+    if (command === 'release') {
+        const code = await runReleaseCommand(positionals, flags);
+        if (code === 0 && !flags.json) {
+            await maybeNotifyUpdate();
+        }
+        return code;
     }
     if (command === 'init') {
         const targetDir = path.resolve(positionals[0] || '.');

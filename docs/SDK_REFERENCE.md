@@ -1,6 +1,6 @@
-# Referência do OGV SDK (`0.1.0`)
+# Referência do OGV SDK (`0.2.0-beta.1`)
 
-> **Status:** `0.1.0-beta` · Injetado automaticamente em `window.OGV` dentro do **OGV Runtime**.
+> **Status:** `0.2.0-beta.1` · Injetado automaticamente em `window.OGV` dentro do **OGV Runtime**.
 > Para desenvolvimento standalone fora do Runtime, você pode incluir `<script src="/ogv/sdk/ogv-sdk.js"></script>` (o Runtime ignora/substitui essa tag automaticamente pelo bootstrap autenticado — **não** há conflito com `connect-src 'none'`). Como alternativa, omita a tag e use guards defensivos `window.OGV?.`.
 
 ## Tipos de Payload Principais
@@ -51,11 +51,23 @@ Armazenamento chave-valor estritamente isolado por `appId` (cota padrão: **4 Mi
 - `getQuota(): Promise<{ usageBytes: number; quotaBytes: number }>`
 
 ## `OGV.saves` *(exige permissão `storage`)*
-Saves estruturados com até **20 slots** por aplicativo.
+Saves estruturados com até **20 slots** por aplicativo, versionamento de schema e backups locais (até 5 por app, preservados em `OGV.storage.clear()`).
 - `saveSlot<T>(slot: string, data: T, meta?: Record<string, unknown> | null): Promise<{ ok: boolean; slot: string }>`
 - `loadSlot<T>(slot: string): Promise<{ slot, data: T, meta, savedAt } | null>`
 - `listSlots(): Promise<Array<{ slot, savedAt, meta }>>`
 - `deleteSlot(slot: string): Promise<{ ok: boolean }>`
+- `getSchemaVersion(): Promise<number>` — retorna a versão atual do schema local (padrão `1`).
+- `setSchemaVersion(version: number): Promise<{ ok: boolean; schemaVersion: number }>` — atualiza o marcador de schema após migração bem-sucedida.
+- `createBackup(label?: string): Promise<OgvSdkSaveBackupMeta>` — cria snapshot local de storage + saves antes de alterações destrutivas.
+- `listBackups(): Promise<OgvSdkSaveBackupMeta[]>` — lista os backups disponíveis para este app.
+- `restoreBackup(backupId: string): Promise<{ ok: boolean; restoredEntries: number; schemaVersion: number }>` — restaura integralmente um backup.
+- `migrate(options: OgvSdkSaveMigrationOptions): Promise<OgvSdkSaveMigrationResult>` — executa etapas ordenadas `fromVersion → toVersion`, gera backup automático (`backupBeforeDestructive !== false`) e realiza rollback automático em caso de erro.
+
+## Exports Programáticos (`@brnalemusic/ogv-sdk/*`)
+- `@brnalemusic/ogv-sdk/semver` — `parseSemver`, `isValidSemver`, `compareSemverStrict`, `sortSemverAsc`, `sortSemverDesc`, `assertVersionStrictlyGreater`, `suggestNextVersion`.
+- `@brnalemusic/ogv-sdk/trust` — `generateEd25519KeyPair`, `signReleaseArtifact`, `verifyReleaseDeveloperSignature`, `countersignReleaseArtifact`, `verifyAuthorityCountersignature`, `signDistributionMetadata`, `verifySignedDistributionMetadata`, `validateRollbackEligibility`.
+- `@brnalemusic/ogv-sdk/diff` — `comparePackageSnapshots`, `compareOgvPackages`, `extractCodeSignals`.
+- `@brnalemusic/ogv-sdk/rollout` — `isValidRolloutPercentage`, `computeDeterministicCohortBucket`, `isCohortEligibleForRollout`, `createInitialRolloutState`, `validateRolloutUpdate`.
 
 ## `OGV.display`
 - `getViewport(): Promise<{ width, height, dpr, orientation }>`

@@ -1,12 +1,12 @@
-export declare const OGV_VERSION = "0.1.0-beta.1";
+export declare const OGV_VERSION = "0.2.0-beta.1";
 export declare const OGV_RUNTIME_VERSION = "0.1.0";
-export declare const OGV_SDK_VERSION: "0.1.0";
+export declare const OGV_SDK_VERSION = "0.2.0-beta.1";
 export declare const OGV_MANIFEST_SCHEMA_VERSION: 1;
 export declare const OGV_FORMAT_EXTENSION: ".ogv";
 export declare const OGV_RPC_CHANNEL: "ogv-rpc-v1";
 export declare const OGV_RELEASE_STAGE: "beta";
-export declare const OGV_BETA_NOTICE_PT: "OGV 0.1.0-beta \u2014 Beta inicial em produ\u00E7\u00E3o. Funcionalidades, APIs do SDK e ferramentas est\u00E3o operacionais e em evolu\u00E7\u00E3o ativa antes da vers\u00E3o 1.0.";
-export declare const OGV_BETA_NOTICE_EN: "OGV 0.1.0-beta \u2014 Early production beta. Features, SDK APIs, and tooling are live and actively evolving ahead of version 1.0.";
+export declare const OGV_BETA_NOTICE_PT: "OGV 0.2.0-beta \u2014 Beta em produ\u00E7\u00E3o com Release Management completo. Funcionalidades, APIs do SDK e ferramentas est\u00E3o operacionais e em evolu\u00E7\u00E3o ativa antes da vers\u00E3o 1.0.";
+export declare const OGV_BETA_NOTICE_EN: "OGV 0.2.0-beta \u2014 Production beta with full Release Management. Features, SDK APIs, and tooling are live and actively evolving ahead of version 1.0.";
 export declare const OGV_REVIEW_ESTIMATED_BUSINESS_DAYS: 10;
 export declare const OGV_REVIEW_ESTIMATE_NOTICE_PT: "Seu jogo ou aplicativo ser\u00E1 analisado pela equipe administrativa do Vespera. O prazo estimado de an\u00E1lise \u00E9 de aproximadamente 10 dias \u00FAteis.";
 export declare const OGV_REVIEW_ESTIMATE_DISCLAIMER_PT: "Este prazo \u00E9 uma estimativa, n\u00E3o uma garantia. Nenhuma submiss\u00E3o \u00E9 aprovada automaticamente ao final desse per\u00EDodo.";
@@ -29,4 +29,11 @@ export declare const OGV_DISALLOWED_EXTENSIONS: readonly [".exe", ".dll", ".so",
 export declare const OGV_VALID_INPUT_METHODS: readonly ["keyboard", "mouse", "gamepad", "touch"];
 export declare const OGV_VALID_ORIENTATIONS: readonly ["any", "landscape", "portrait"];
 export declare const OGV_VALID_PERMISSIONS: readonly ["storage", "audio", "gamepad", "keyboard", "notifications", "fullscreen", "achievements", "clipboard-write"];
+export declare const OGV_RELEASE_CHANNELS: readonly ["stable", "beta", "alpha"];
+export declare const OGV_COLLABORATOR_ROLES: readonly ["owner", "maintainer", "developer", "release_manager", "viewer"];
+export declare const OGV_ROLLOUT_PERCENTAGES: readonly [1, 5, 10, 25, 50, 100];
+export declare const OGV_TRUST_POLICY_VERSION: 1;
+export declare const OGV_MAX_SAVE_BACKUPS_PER_APP: 5;
+export declare const OGV_MAX_TRANSFER_EXPIRY_HOURS: 72;
+export declare const OGV_REAUTH_MAX_AGE_SECONDS: 900;
 export declare const OGV_SAFE_MIME_TYPES: Readonly<Record<string, string>>;

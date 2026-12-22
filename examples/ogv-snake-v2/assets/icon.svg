@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="OGV Snake Icon">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="snakeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4F4F6" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="256" height="256" rx="52" fill="#09090B" />
+  <rect x="4" y="4" width="248" height="248" rx="48" fill="none" stroke="#F4F4F6" stroke-opacity="0.1" stroke-width="2" />
+  <rect width="256" height="256" rx="52" fill="url(#bgGlow)" />
+
+  <!-- Subtle grid dots -->
+  <g fill="#F4F4F6" fill-opacity="0.08">
+    <circle cx="56" cy="56" r="2" /><circle cx="96" cy="56" r="2" /><circle cx="136" cy="56" r="2" /><circle cx="176" cy="56" r="2" /><circle cx="200" cy="56" r="2" />
+    <circle cx="56" cy="100" r="2" /><circle cx="96" cy="100" r="2" /><circle cx="136" cy="100" r="2" /><circle cx="176" cy="100" r="2" /><circle cx="200" cy="100" r="2" />
+    <circle cx="56" cy="144" r="2" /><circle cx="96" cy="144" r="2" /><circle cx="136" cy="144" r="2" /><circle cx="176" cy="144" r="2" /><circle cx="200" cy="144" r="2" />
+    <circle cx="56" cy="188" r="2" /><circle cx="96" cy="188" r="2" /><circle cx="136" cy="188" r="2" /><circle cx="176" cy="188" r="2" /><circle cx="200" cy="188" r="2" />
+  </g>
+
+  <!-- Minimalist snake body path -->
+  <path
+    d="M64 176 H112 V128 H152 V88"
+    fill="none"
+    stroke="url(#snakeGrad)"
+    stroke-width="28"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    filter="url(#glow)"
+  />
+
+  <!-- Head eye dot -->
+  <circle cx="152" cy="84" r="4.5" fill="#09090B" />
+
+  <!-- Food node -->
+  <circle cx="192" cy="88" r="14" fill="#38BDF8" fill-opacity="0.22" />
+  <circle cx="192" cy="88" r="8" fill="#38BDF8" filter="url(#glow)" />
+</svg>

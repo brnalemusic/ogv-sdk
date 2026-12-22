@@ -1,5 +1,5 @@
 /**
- * OGV Public SDK Browser Helper (0.1.0-beta.1)
+ * OGV Public SDK Browser Helper (0.2.0-beta.1)
  *
  * Inside the OGV Runtime, `window.OGV` is injected automatically by the
  * sandbox bootstrap with an authenticated MessageChannel RPC connection.
@@ -14,9 +14,11 @@
     return;
   }
 
-  /* @ogv-version */ var VERSION = '0.1.0-beta.1';
+  /* @ogv-version */ var VERSION = '0.2.0-beta.1';
   var memStorage = new Map();
   var memSaves = new Map();
+  var memBackups = new Map();
+  var memSchemaVersion = 1;
   var memAchievements = new Map();
   var noopUnsub = function () {
     return function () {};
@@ -179,6 +181,119 @@
       deleteSlot: function (slot) {
         memSaves.delete(String(slot));
         return Promise.resolve({ ok: true });
+      },
+      getSchemaVersion: function () {
+        return Promise.resolve(memSchemaVersion);
+      },
+      setSchemaVersion: function (version) {
+        memSchemaVersion = Number(version) >= 1 ? Math.floor(Number(version)) : 1;
+        return Promise.resolve({ ok: true, schemaVersion: memSchemaVersion });
+      },
+      createBackup: function (label) {
+        var backupId = 'bak_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        var snap = {
+          backupId: backupId,
+          label: label || null,
+          schemaVersion: memSchemaVersion,
+          entryCount: memStorage.size + memSaves.size,
+          createdAt: new Date().toISOString(),
+          storage: Array.from(memStorage.entries()),
+          saves: Array.from(memSaves.entries()),
+        };
+        memBackups.set(backupId, snap);
+        return Promise.resolve({
+          backupId: snap.backupId,
+          label: snap.label,
+          schemaVersion: snap.schemaVersion,
+          entryCount: snap.entryCount,
+          createdAt: snap.createdAt,
+        });
+      },
+      listBackups: function () {
+        return Promise.resolve(
+          Array.from(memBackups.values()).map(function (b) {
+            return {
+              backupId: b.backupId,
+              label: b.label,
+              schemaVersion: b.schemaVersion,
+              entryCount: b.entryCount,
+              createdAt: b.createdAt,
+            };
+          })
+        );
+      },
+      restoreBackup: function (backupId) {
+        var snap = memBackups.get(String(backupId));
+        if (!snap) return Promise.reject(new Error('Backup not found'));
+        memStorage = new Map(snap.storage);
+        memSaves = new Map(snap.saves);
+        memSchemaVersion = snap.schemaVersion;
+        return Promise.resolve({
+          ok: true,
+          restoredEntries: memStorage.size + memSaves.size,
+          schemaVersion: memSchemaVersion,
+        });
+      },
+      migrate: async function (options) {
+        var opts = options || {};
+        var target = Number(opts.targetVersion || 1);
+        var fromVer = await global.OGV.saves.getSchemaVersion();
+        if (fromVer >= target) {
+          return { migrated: false, fromVersion: fromVer, toVersion: fromVer, stepsRun: [] };
+        }
+        var steps = Array.isArray(opts.steps)
+          ? opts.steps
+              .filter(function (s) {
+                return s && s.fromVersion >= fromVer && s.toVersion <= target && s.toVersion > s.fromVersion;
+              })
+              .sort(function (a, b) {
+                return a.fromVersion - b.fromVersion;
+              })
+          : [];
+        var backupId;
+        if (opts.backupBeforeDestructive !== false) {
+          var bak = await global.OGV.saves.createBackup('pre-migrate-v' + fromVer + '-to-v' + target);
+          backupId = bak.backupId;
+        }
+        var stepsRun = [];
+        var cur = fromVer;
+        try {
+          while (cur < target) {
+            var step = steps.find(function (s) {
+              return s.fromVersion === cur;
+            });
+            if (!step) throw new Error('Missing migration step from v' + cur + ' to v' + target);
+            await step.migrate({ storage: global.OGV.storage, saves: global.OGV.saves });
+            stepsRun.push(step.name || 'v' + step.fromVersion + '->v' + step.toVersion);
+            cur = step.toVersion;
+          }
+          await global.OGV.saves.setSchemaVersion(target);
+          return {
+            migrated: true,
+            fromVersion: fromVer,
+            toVersion: target,
+            stepsRun: stepsRun,
+            backupId: backupId,
+          };
+        } catch (err) {
+          var rolledBack = false;
+          if (backupId) {
+            try {
+              await global.OGV.saves.restoreBackup(backupId);
+              rolledBack = true;
+            } catch (_) {}
+          }
+          if (opts.throwOnError) throw err;
+          return {
+            migrated: false,
+            fromVersion: fromVer,
+            toVersion: fromVer,
+            stepsRun: stepsRun,
+            backupId: backupId,
+            rolledBack: rolledBack,
+            error: err && err.message ? err.message : String(err),
+          };
+        }
       },
     },
     display: {

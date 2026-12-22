@@ -8,6 +8,9 @@ import type {
   OgvSdkInputMethod,
   OgvSdkPermission,
   OgvSdkSafeArea,
+  OgvSdkSaveBackupMeta,
+  OgvSdkSaveMigrationOptions,
+  OgvSdkSaveMigrationResult,
   OgvSdkSaveSlotMeta,
   OgvSdkSaveSlotRecord,
   OgvSdkSystemInfo,
@@ -63,6 +66,108 @@ export function createOgvSdkClient(
     if (perm) grantedPerms.add(perm);
   });
 
+  const storageApi: OgvSdk['storage'] = {
+    get: (key) => transport.call<string | null>('storage.get', { key }),
+    set: (key, value) => transport.call<{ ok: boolean }>('storage.set', { key, value }),
+    remove: (key) => transport.call<{ ok: boolean }>('storage.remove', { key }),
+    clear: () => transport.call<{ ok: boolean }>('storage.clear'),
+    keys: () => transport.call<string[]>('storage.keys'),
+    getQuota: () =>
+      transport.call<{ usageBytes: number; quotaBytes: number }>('storage.getQuota'),
+  };
+
+  const savesApi: OgvSdk['saves'] = {
+    saveSlot: (slot, data, meta = null) =>
+      transport.call<{ ok: boolean; slot: string }>('saves.saveSlot', {
+        slot,
+        data,
+        meta,
+      }),
+    loadSlot: <T = unknown>(slot: string) =>
+      transport.call<OgvSdkSaveSlotRecord<T> | null>('saves.loadSlot', { slot }),
+    listSlots: () => transport.call<OgvSdkSaveSlotMeta[]>('saves.listSlots'),
+    deleteSlot: (slot) => transport.call<{ ok: boolean }>('saves.deleteSlot', { slot }),
+    getSchemaVersion: () => transport.call<number>('saves.getSchemaVersion'),
+    setSchemaVersion: (version) =>
+      transport.call<{ ok: boolean; schemaVersion: number }>('saves.setSchemaVersion', {
+        version,
+      }),
+    createBackup: (label) =>
+      transport.call<OgvSdkSaveBackupMeta>('saves.createBackup', label ? { label } : {}),
+    listBackups: () => transport.call<OgvSdkSaveBackupMeta[]>('saves.listBackups'),
+    restoreBackup: (backupId) =>
+      transport.call<{ ok: boolean; restoredEntries: number; schemaVersion: number }>(
+        'saves.restoreBackup',
+        { backupId }
+      ),
+    migrate: async (options: OgvSdkSaveMigrationOptions): Promise<OgvSdkSaveMigrationResult> => {
+      const fromVersion = await savesApi.getSchemaVersion();
+      if (fromVersion >= options.targetVersion) {
+        return {
+          migrated: false,
+          fromVersion,
+          toVersion: fromVersion,
+          stepsRun: [],
+        };
+      }
+
+      const sortedSteps = [...options.steps]
+        .filter((s) => s.fromVersion >= fromVersion && s.toVersion <= options.targetVersion && s.toVersion > s.fromVersion)
+        .sort((a, b) => a.fromVersion - b.fromVersion);
+
+      let backupId: string | undefined;
+      if (options.backupBeforeDestructive !== false) {
+        const bak = await savesApi.createBackup(`pre-migrate-v${fromVersion}-to-v${options.targetVersion}`);
+        backupId = bak.backupId;
+      }
+
+      const stepsRun: string[] = [];
+      let current = fromVersion;
+      try {
+        while (current < options.targetVersion) {
+          const step = sortedSteps.find((s) => s.fromVersion === current);
+          if (!step) {
+            throw new Error(`Etapa de migração ausente para schema v${current} -> v${options.targetVersion}.`);
+          }
+          await step.migrate({ storage: storageApi, saves: savesApi });
+          stepsRun.push(step.name ?? `v${step.fromVersion}->v${step.toVersion}`);
+          current = step.toVersion;
+        }
+        await savesApi.setSchemaVersion(options.targetVersion);
+        return {
+          migrated: true,
+          fromVersion,
+          toVersion: options.targetVersion,
+          stepsRun,
+          ...(backupId ? { backupId } : {}),
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        let rolledBack = false;
+        if (backupId) {
+          try {
+            await savesApi.restoreBackup(backupId);
+            rolledBack = true;
+          } catch {
+            rolledBack = false;
+          }
+        }
+        if (options.throwOnError) {
+          throw err;
+        }
+        return {
+          migrated: false,
+          fromVersion,
+          toVersion: fromVersion,
+          stepsRun,
+          ...(backupId ? { backupId } : {}),
+          rolledBack,
+          error: message,
+        };
+      }
+    },
+  };
+
   return {
     version: sdkVersion,
     system: {
@@ -100,27 +205,8 @@ export function createOgvSdkClient(
         transport.call<boolean>('input.rumble', { durationMs, intensity, index }),
       getBindings: () => transport.call<OgvSdkBindings>('input.getBindings'),
     },
-    storage: {
-      get: (key) => transport.call<string | null>('storage.get', { key }),
-      set: (key, value) => transport.call<{ ok: boolean }>('storage.set', { key, value }),
-      remove: (key) => transport.call<{ ok: boolean }>('storage.remove', { key }),
-      clear: () => transport.call<{ ok: boolean }>('storage.clear'),
-      keys: () => transport.call<string[]>('storage.keys'),
-      getQuota: () =>
-        transport.call<{ usageBytes: number; quotaBytes: number }>('storage.getQuota'),
-    },
-    saves: {
-      saveSlot: (slot, data, meta = null) =>
-        transport.call<{ ok: boolean; slot: string }>('saves.saveSlot', {
-          slot,
-          data,
-          meta,
-        }),
-      loadSlot: <T = unknown>(slot: string) =>
-        transport.call<OgvSdkSaveSlotRecord<T> | null>('saves.loadSlot', { slot }),
-      listSlots: () => transport.call<OgvSdkSaveSlotMeta[]>('saves.listSlots'),
-      deleteSlot: (slot) => transport.call<{ ok: boolean }>('saves.deleteSlot', { slot }),
-    },
+    storage: storageApi,
+    saves: savesApi,
     display: {
       getViewport: () => transport.call<OgvSdkViewport>('display.getViewport'),
       requestFullscreen: () => transport.call<boolean>('display.requestFullscreen'),

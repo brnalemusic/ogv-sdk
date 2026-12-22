@@ -1,6 +1,6 @@
-# Guia do Desenvolvedor OGV (`0.1.0-beta`)
+# Guia do Desenvolvedor OGV (`0.2.0-beta.1`)
 
-> **Aviso de versão:** O **Open Gaming Vespera (OGV)** está em **fase beta inicial em produção (`0.1.0-beta`)**. O SDK, o formato `.ogv`, o Runtime e a CLI funcionam de ponta a ponta, mas ainda **não** representam a versão final `1.0`.
+> **Aviso de versão:** O **Open Gaming Vespera (OGV)** está em **fase beta em produção (`0.2.0-beta.1`)**. O SDK, o formato `.ogv`, o Runtime, o Release Management e a CLI funcionam de ponta a ponta, mas ainda **não** representam a versão final `1.0`.
 
 ## 1. Introdução
 O OGV é o subsistema operacional de jogos e aplicativos do Vespera (`/ogv`). Ele executa pacotes `.ogv` em um sandbox de origem opaca no navegador, com suporte a teclado, mouse, controle de videogame e touch.
@@ -53,13 +53,27 @@ A mesma pipeline (`lib/ogv/format/packager.ts`) é usada pela CLI, pelo Develope
 ## 14. Instalação local
 No OGV (`/ogv/library` ou `/ogv/developer`), importe o arquivo `.ogv` gerado para instalar localmente em OPFS/IndexedDB, testar no Runtime real e validar execução offline.
 
-## 15. Publicação e Atualização
-1. Crie o registro no Developer Center (`/ogv/developer`).
-2. Envie o pacote `.ogv` (armazenado em quarentena e validado no servidor).
-3. Confirme o envio para análise administrativa.
-> **Prazo estimado:** *Seu jogo ou aplicativo será analisado pela equipe administrativa do Vespera. O prazo estimado de análise é de aproximadamente 10 dias úteis.* (Estimativa, não garantia; nenhuma aprovação é automática.)
-4. Após aprovação vinculada ao hash SHA-256 exato, a versão pode ser publicada na OGV Store.
-5. Para atualizar, incremente `manifest.version` e envie um novo `.ogv` (nova análise obrigatória).
+## 15. Publicação, Atualização e CI/CD (`ogv release`)
+1. Crie o registro no Developer Center (`/ogv/developer`) e cadastre sua chave pública Ed25519 em `/ogv/developer/security`.
+2. Gere o par de chaves localmente (nunca commite a chave privada):
+   ```bash
+   ogv release keygen --out .ogv-key.json
+   ```
+3. Valide a nova versão SemVer 2.0.0 e compare com o pacote anterior:
+   ```bash
+   ogv release validate ./dist/meu-jogo-0.2.0.ogv --base ./dist/meu-jogo-0.1.0.ogv
+   ```
+4. Assine o artefato e envie para quarentena com um token CI/CD de escopo restrito (`OGV_TOKEN`):
+   ```bash
+   ogv release sign ./dist/meu-jogo-0.2.0.ogv --key .ogv-key.json
+   ogv release create ./dist/meu-jogo-0.2.0.ogv --upload --app meu-jogo --channel beta --signature ./dist/meu-jogo-0.2.0.ogv.sig.json
+   ```
+5. Submeta para análise administrativa confirmando o prazo estimado:
+   ```bash
+   ogv release submit --app meu-jogo --version-id <versionId> --channel beta --confirm-review-terms
+   ```
+   > **Prazo estimado:** *Seu jogo ou aplicativo será analisado pela equipe administrativa do Vespera. O prazo estimado de análise é de aproximadamente 10 dias úteis.* (Estimativa, não garantia; nenhuma aprovação é automática.)
+6. Acompanhe com `ogv release status` / `history`, promova versões aprovadas sem reconstrução com `ogv release promote --to stable` e gerencie a liberação progressiva com `ogv release rollout`.
 
 ## 16. Solução de problemas
 - **Timeout de inicialização (12s):** verifique se `OGV.lifecycle.ready()` é chamado e se não há erros no console de logs da sessão.

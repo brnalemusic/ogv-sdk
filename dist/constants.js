@@ -1,13 +1,13 @@
 import { OGV_PACKAGE_VERSION, OGV_RUNTIME_COMPAT_VERSION } from './version.js';
 export const OGV_VERSION = OGV_PACKAGE_VERSION;
 export const OGV_RUNTIME_VERSION = OGV_RUNTIME_COMPAT_VERSION;
-export const OGV_SDK_VERSION = '0.1.0';
+export const OGV_SDK_VERSION = OGV_PACKAGE_VERSION;
 export const OGV_MANIFEST_SCHEMA_VERSION = 1;
 export const OGV_FORMAT_EXTENSION = '.ogv';
 export const OGV_RPC_CHANNEL = 'ogv-rpc-v1';
 export const OGV_RELEASE_STAGE = 'beta';
-export const OGV_BETA_NOTICE_PT = 'OGV 0.1.0-beta — Beta inicial em produção. Funcionalidades, APIs do SDK e ferramentas estão operacionais e em evolução ativa antes da versão 1.0.';
-export const OGV_BETA_NOTICE_EN = 'OGV 0.1.0-beta — Early production beta. Features, SDK APIs, and tooling are live and actively evolving ahead of version 1.0.';
+export const OGV_BETA_NOTICE_PT = 'OGV 0.2.0-beta — Beta em produção com Release Management completo. Funcionalidades, APIs do SDK e ferramentas estão operacionais e em evolução ativa antes da versão 1.0.';
+export const OGV_BETA_NOTICE_EN = 'OGV 0.2.0-beta — Production beta with full Release Management. Features, SDK APIs, and tooling are live and actively evolving ahead of version 1.0.';
 export const OGV_REVIEW_ESTIMATED_BUSINESS_DAYS = 10;
 export const OGV_REVIEW_ESTIMATE_NOTICE_PT = 'Seu jogo ou aplicativo será analisado pela equipe administrativa do Vespera. O prazo estimado de análise é de aproximadamente 10 dias úteis.';
 export const OGV_REVIEW_ESTIMATE_DISCLAIMER_PT = 'Este prazo é uma estimativa, não uma garantia. Nenhuma submissão é aprovada automaticamente ao final desse período.';
@@ -60,6 +60,20 @@ export const OGV_VALID_PERMISSIONS = [
     'achievements',
     'clipboard-write',
 ];
+// Release Management & Trust constants
+export const OGV_RELEASE_CHANNELS = ['stable', 'beta', 'alpha'];
+export const OGV_COLLABORATOR_ROLES = [
+    'owner',
+    'maintainer',
+    'developer',
+    'release_manager',
+    'viewer',
+];
+export const OGV_ROLLOUT_PERCENTAGES = [1, 5, 10, 25, 50, 100];
+export const OGV_TRUST_POLICY_VERSION = 1;
+export const OGV_MAX_SAVE_BACKUPS_PER_APP = 5;
+export const OGV_MAX_TRANSFER_EXPIRY_HOURS = 72;
+export const OGV_REAUTH_MAX_AGE_SECONDS = 900;
 export const OGV_SAFE_MIME_TYPES = {
     '.html': 'text/html; charset=utf-8',
     '.htm': 'text/html; charset=utf-8',
