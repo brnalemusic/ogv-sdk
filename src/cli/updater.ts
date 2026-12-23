@@ -269,7 +269,7 @@ export async function performSelfUpdate(options: SelfUpdateOptions = {}): Promis
   }
 
   // Install the built npm artifact rather than asking npm to repack a Git tag.
-  const version = check.latestVersion;
+  const version = check.hasUpdate ? check.latestVersion : currentVersion;
   const tarballUrl = `https://github.com/${OGV_REPO}/releases/download/v${version}/brnalemusic-ogv-sdk-${version}.tgz`;
   const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   const fullCommand = `${npmCmd} install -g ${tarballUrl}`;
@@ -295,7 +295,7 @@ export async function performSelfUpdate(options: SelfUpdateOptions = {}): Promis
       check,
       updated: true,
       command: fullCommand,
-      message: `OGV CLI atualizado com sucesso para v${check.latestVersion}.`,
+      message: `OGV CLI instalado com sucesso na versão v${version}.`,
     };
   }
 
