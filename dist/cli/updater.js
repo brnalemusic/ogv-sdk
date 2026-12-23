@@ -225,9 +225,11 @@ export async function performSelfUpdate(options = {}) {
             message: `OGV CLI já está atualizado na versão ${check.currentVersion}.`,
         };
     }
-    const targetRef = `github:${OGV_REPO}#v${check.latestVersion}`;
+    // Install the built npm artifact rather than asking npm to repack a Git tag.
+    const version = check.latestVersion;
+    const tarballUrl = `https://github.com/${OGV_REPO}/releases/download/v${version}/brnalemusic-ogv-sdk-${version}.tgz`;
     const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    const fullCommand = `${npmCmd} install -g ${targetRef}`;
+    const fullCommand = `${npmCmd} install -g ${tarballUrl}`;
     if (options.dryRun) {
         return {
             ok: true,
@@ -237,7 +239,7 @@ export async function performSelfUpdate(options = {}) {
             message: `[dry-run] Executaria: ${fullCommand}`,
         };
     }
-    const proc = spawnSync(npmCmd, ['install', '-g', targetRef], {
+    const proc = spawnSync(npmCmd, ['install', '-g', tarballUrl], {
         stdio: 'inherit',
         shell: process.platform === 'win32',
     });

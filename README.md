@@ -2,7 +2,7 @@
   <img src="site/ogv-logo.svg" alt="Open Gaming Vespera" width="56" height="56" />
 </p>
 
-# OGV SDK — <!-- VERSION:START -->v1.1.0<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v1.1.1<!-- VERSION:END -->
 
 > **SDK estável (linha 1.x).** O console Open Gaming Vespera permanece em beta. A versão do SDK/CLI não é a versão do Runtime do console, nem a versão do formato de manifesto.
 
