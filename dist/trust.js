@@ -87,6 +87,13 @@ export async function sha256HexOfBytes(bytes) {
 export async function sha256HexOfString(text) {
     return sha256HexOfBytes(new TextEncoder().encode(text));
 }
+/**
+ * SHA-256 of the normalized manifest's canonical JSON, independent of database
+ * object key order. Arrays retain order; see canonicalizeJson for the contract.
+ */
+export async function sha256CanonicalManifest(manifest) {
+    return sha256HexOfString(canonicalizeJson(manifest));
+}
 export async function computeKeyFingerprint(publicKeySpkiBase64) {
     const spkiBytes = base64ToBytes(publicKeySpkiBase64);
     return sha256HexOfBytes(spkiBytes);

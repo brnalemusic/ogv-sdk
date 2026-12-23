@@ -64,9 +64,15 @@ ogv release sign "$PACKAGE" --key "$SIGNING_KEY_FILE" \
   --upload --app "$APP_ID" --version-id "$VERSION_ID" --json
 ```
 
-O comando usa o ID interno, número da release, canal e manifesto persistido obtidos do servidor. Divergências no SHA-256, metadados ou assinatura não confirmada retornam erro. Se a assinatura falhar após o upload, o rascunho fica em quarentena: recupere o `versionId` indicado e corrija a chave antes de submeter; não há fallback para declarar um upload sem assinatura como assinado.
+O comando usa o ID interno, número da release e canal obtidos do servidor, verifica a equivalência semântica com o manifesto normalizado do pacote local e usa o SHA-256 da sua serialização JSON canônica. Divergências no SHA-256, metadados ou assinatura não confirmada retornam erro. Se a assinatura falhar após o upload, o rascunho fica em quarentena: recupere o `versionId` indicado e corrija a chave antes de submeter; não há fallback para declarar um upload sem assinatura como assinado.
 
-`release verify` é somente leitura: valida o hash e a assinatura Ed25519 retornada pela API em relação ao exato manifesto persistido. Não precisa da chave privada. Sem `--fingerprint` valida integridade criptográfica, mas não identifica a chave de forma independente. Essa consulta não verifica revogação da chave, aprovação ou contrassinatura; continue respeitando o Security Center. Use HTTPS para o servidor real; a CLI rejeita redirecionamentos e HTTP externo.
+`release verify` é somente leitura: valida o hash e a assinatura Ed25519 retornada pela API em relação ao manifesto normalizado do exato pacote local, após confirmar que é semanticamente idêntico ao manifesto persistido. Não precisa da chave privada. Sem `--fingerprint` valida integridade criptográfica, mas não identifica a chave de forma independente. Essa consulta não verifica revogação da chave, aprovação ou contrassinatura; continue respeitando o Security Center. Use HTTPS para o servidor real; a CLI rejeita redirecionamentos e HTTP externo.
+
+### Digest canônico do manifesto
+
+Nas novas assinaturas, o campo `manifestSha256` é o SHA-256 em UTF-8 de `canonicalizeJson(manifest)`, para o manifesto normalizado produzido por `inspectOgvPackage`. Chaves de objetos são ordenadas recursivamente; a ordem dos arrays é preservada. Use `sha256CanonicalManifest(manifest)` para calcular esse digest no SDK. Alterações na ordem das chaves do banco de dados não alteram o hash.
+
+Para verificar assinaturas antigas, a CLI tenta o digest canônico e, apenas se a verificação criptográfica falhar, o digest legado SHA-256 de `JSON.stringify(manifest)` do mesmo manifesto **inspecionado no pacote local**. Isso não aceita hashes de representações arbitrárias vindas do banco de dados; o hash exato do pacote, a assinatura, chave e metadados continuam sendo verificados. O JSON de `release verify` informa `manifestDigestMode` (`canonical` ou `legacy-local`). A mesma regra protege a retentativa de uma assinatura previamente persistida. Novas assinaturas nunca usam o digest legado.
 
 ## Retentativas e auditoria
 

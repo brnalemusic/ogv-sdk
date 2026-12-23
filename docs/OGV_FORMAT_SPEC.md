@@ -92,3 +92,7 @@ console.log(report.manifest.id, report.manifest.version, report.sha256);
 ```
 
 O ponto de entrada `@brnalemusic/ogv-sdk/format` também exporta `validateOgvManifest`, `validateProjectFiles`, `buildProject`, `packProject`, `createZipArchive`, `extractZipArchive` e as funções de mídia.
+
+### Hash do manifesto em assinaturas
+
+Para novas assinaturas, `manifestSha256` é o SHA-256 da representação JSON canônica, em UTF-8, do manifesto normalizado obtido pela inspeção do pacote (chaves de objetos ordenadas recursivamente; arrays preservam sua ordem). O digest do manifesto não substitui `packageSha256`, que identifica os bytes exatos do .ogv. Consulte [Release Management](RELEASE_MANAGEMENT.md) para a verificação de assinaturas antigas.
