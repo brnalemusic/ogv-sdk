@@ -3,7 +3,7 @@
  * verification, authority countersignatures, signed distribution metadata, and
  * anti-downgrade rollback validation (WebCrypto API, Node 20+/24+ and modern browsers).
  */
-import type { OgvAuthorityCountersignature, OgvDeveloperSignature, OgvReleaseChannel, OgvSignedDistributionMetadata, OgvSignedDistributionMetadataPayload } from './types.js';
+import type { OgvAuthorityCountersignature, OgvDeveloperSignature, OgvManifestV1, OgvReleaseChannel, OgvSignedDistributionMetadata, OgvSignedDistributionMetadataPayload } from './types.js';
 export interface OgvGeneratedKeyPair {
     keyId: string;
     fingerprint: string;
@@ -46,6 +46,11 @@ export declare function base64ToBytes(b64: string): Uint8Array;
 export declare function canonicalizeJson(value: unknown): string;
 export declare function sha256HexOfBytes(bytes: Uint8Array): Promise<string>;
 export declare function sha256HexOfString(text: string): Promise<string>;
+/**
+ * SHA-256 of the normalized manifest's canonical JSON, independent of database
+ * object key order. Arrays retain order; see canonicalizeJson for the contract.
+ */
+export declare function sha256CanonicalManifest(manifest: OgvManifestV1): Promise<string>;
 export declare function computeKeyFingerprint(publicKeySpkiBase64: string): Promise<string>;
 export declare function generateEd25519KeyPair(keyIdPrefix?: string): Promise<OgvGeneratedKeyPair>;
 export declare function deriveEd25519KeyPairFromSeed(seed32: Uint8Array, keyIdPrefix?: string): Promise<OgvGeneratedKeyPair>;

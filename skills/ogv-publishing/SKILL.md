@@ -20,3 +20,5 @@ Enviar uma versão rastreável para revisão e operar sua distribuição pelo fl
 Confirme hash, app, `versionId`, canal, estado real da submissão e, após publicação, o ponteiro ativo.
 
 Consulte [CI/CD](https://chatvespera.vercel.app/ogv/docs?doc=release-management-e-cicd) e [Revisão](https://chatvespera.vercel.app/ogv/docs?doc=publicacao-e-revisao).
+
+- Novas assinaturas usam `sha256CanonicalManifest` sobre o manifesto normalizado inspecionado do pacote. Não calcule o hash com a ordem das chaves retornada pelo banco de dados. O CLI confirma a equivalência de manifestos e o hash dos bytes do pacote; assinaturas legadas só são verificadas usando o digest legado do manifesto local inspecionado, nunca de representações remotas arbitrárias.

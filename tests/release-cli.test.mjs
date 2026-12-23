@@ -14,6 +14,10 @@ import {
 } from '../dist/semver.js';
 import {
   sha256HexOfString,
+  sha256CanonicalManifest,
+  canonicalizeJson,
+  signReleaseArtifact,
+  generateEd25519KeyPair,
   verifyReleaseDeveloperSignature,
 } from '../dist/trust.js';
 import { inspectOgvPackage, packProject } from '../dist/format/packager.js';
@@ -61,6 +65,25 @@ test('SemVer 2.0.0: precedência estrita, pré-releases e sugestões', () => {
   assert.equal(suggestNextVersion('2.0.0-beta.1', 'beta'), '2.0.0-beta.2');
 });
 
+function reorderedManifest(value, offset) {
+  if (Array.isArray(value)) return value.map((item, i) => reorderedManifest(item, offset + i + 1));
+  if (value === null || typeof value !== 'object') return value;
+  const entries = Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const start = offset % (entries.length || 1);
+  const ordered = [...entries.slice(start), ...entries.slice(0, start)];
+  return Object.fromEntries(ordered.map(([key, item], i) => [key, reorderedManifest(item, offset + i + 1)]));
+}
+
+test('manifest digest canônico é recursivo, preserva arrays e muda com conteúdo', async () => {
+  const a = { z: 1, n: [{ zebra: 7, a: 2 }, 'fim'], metadata: { b: false, a: null } };
+  const b = { metadata: { a: null, b: false }, n: [{ a: 2, zebra: 7 }, 'fim'], z: 1 };
+  assert.equal(canonicalizeJson(a), '{"metadata":{"a":null,"b":false},"n":[{"a":2,"zebra":7},"fim"],"z":1}');
+  assert.equal(await sha256CanonicalManifest(a), await sha256HexOfString(canonicalizeJson(a)));
+  assert.equal(await sha256CanonicalManifest(a), await sha256CanonicalManifest(b));
+  assert.notEqual(await sha256CanonicalManifest(a), await sha256CanonicalManifest({ ...b, n: ['fim', b.n[0]] }));
+  assert.notEqual(await sha256CanonicalManifest(a), await sha256CanonicalManifest({ ...b, z: 2 }));
+});
+
 test('ogv release keygen, sign e verify + detecção de pacote adulterado', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ogv-release-sign-'));
   const keyFile = path.join(tmpDir, 'dev-key.json');
@@ -106,7 +129,7 @@ test('ogv release keygen, sign e verify + detecção de pacote adulterado', asyn
     const ogvBytes = new Uint8Array(await fs.readFile(ogvV2));
     const inspection = await inspectOgvPackage(ogvBytes);
     assert.ok(inspection.manifest);
-    const manifestSha256 = await sha256HexOfString(JSON.stringify(inspection.manifest));
+    const manifestSha256 = await sha256CanonicalManifest(inspection.manifest);
 
     const validCheck = await verifyReleaseDeveloperSignature(
       {
@@ -164,14 +187,23 @@ test('ogv release validate --base compara v0.1.0 vs v0.2.0 e bloqueia downgrade/
 test('ogv release fluxo HTTP completo contra servidor local (create, sign, submit, status, history, cancel, promote, rollout)', async () => {
   const calls = [];
   const fixture = await inspectOgvPackage(new Uint8Array(await fs.readFile(path.join(root, 'examples', 'dist', 'ogv-snake-0.2.0.ogv'))));
-  // Simulate database map reordering; the server hashes its persisted manifest representation.
-  const manifest = Object.fromEntries(Object.entries(fixture.manifest).reverse());
+  // Simulate Firestore returning a different nested key order on each read.
+  const manifest = fixture.manifest;
+  let readSequence = 1;
+  const manifestOrders = new Set();
+  let wrongManifest = false;
+  function readManifest(){
+    const result = reorderedManifest(wrongManifest ? {...manifest, description: "alterado"} : manifest, readSequence++);
+    manifestOrders.add(JSON.stringify(result));
+    return result;
+  }
   const remoteVersion = { id: 'ver_2', appId: 'ogv-snake', appInternalId: 'ogvapp_real', version: '0.2.0',
     releaseNumber: 17, channel: 'beta', status: 'draft', packageSha256: fixture.sha256, manifest, developerSignature: null };
   let registeredKey;
   let rejectSignature = false;
   let reviewUnavailable = false;
   let wrongHash = false;
+  const viewVersion = () => ({ ...remoteVersion, manifest: readManifest(), packageSha256: wrongHash ? '0'.repeat(64) : remoteVersion.packageSha256 });
   const server = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -201,7 +233,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
 
       if (req.method === 'POST' && req.url === '/api/ogv/developer/upload') {
         res.statusCode = 201;
-        res.end(JSON.stringify({ ok: true, app: {id: 'ogv-snake', internalId: 'ogvapp_real'}, version: remoteVersion }));
+        res.end(JSON.stringify({ ok: true, app: {id: 'ogv-snake', internalId: 'ogvapp_real'}, version: viewVersion() }));
         return;
       }
       if (req.method === 'GET' && req.url === '/api/ogv/developer/submissions') {
@@ -226,7 +258,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
         return;
       }
       if (req.method === 'GET' && req.url === '/api/ogv/developer/apps/ogv-snake/releases/ver_2') {
-        res.end(JSON.stringify({ version: {...remoteVersion, packageSha256: wrongHash ? '0'.repeat(64) : remoteVersion.packageSha256} }));
+        res.end(JSON.stringify({ version: viewVersion() }));
         return;
       }
       if (req.method === 'GET' && req.url?.startsWith('/api/ogv/developer/apps/ogv-snake/releases')) {
@@ -254,7 +286,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
             appInternalId: remoteVersion.appInternalId, packageId: remoteVersion.appId,
             version: remoteVersion.version, releaseNumber: remoteVersion.releaseNumber, channel: remoteVersion.channel,
             packageSha256: remoteVersion.packageSha256,
-            manifestSha256: await sha256HexOfString(JSON.stringify(remoteVersion.manifest)),
+            manifestSha256: await sha256CanonicalManifest(readManifest()),
             developerKeyId: registeredKey.keyId,
           }, body.signature, {expectedPublicKeySpkiBase64: registeredKey.publicKeySpkiBase64});
           if (!verified.valid) {
@@ -263,7 +295,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
             return;
           }
           remoteVersion.developerSignature = body.signature;
-          res.end(JSON.stringify({ok: true, version: remoteVersion}));
+          res.end(JSON.stringify({ok: true, version: viewVersion()}));
           return;
         }
         res.statusCode = 200;
@@ -345,6 +377,8 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     const verified = await runBinAsync([...verifyArgs, '--fingerprint', registeredKey.fingerprint], commonEnv);
     assert.equal(verified.status, 0, verified.stderr);
     assert.equal(JSON.parse(verified.stdout).fingerprintMatched, true);
+    assert.equal(JSON.parse(verified.stdout).manifestDigestMode, 'canonical');
+    assert.ok(manifestOrders.size >= 3, 'multiple distinct serialized manifest orders must reach the API');
     assert.equal(JSON.parse(verified.stdout).keyRevocationChecked, false);
     const unpinned = await runBinAsync(verifyArgs, commonEnv);
     assert.equal(unpinned.status, 0, unpinned.stderr);
@@ -362,6 +396,50 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     const retry = await runBinAsync(['release', 'create', ogvV2, '--upload', '--channel=beta', '--key', keyFile, '--json'], commonEnv);
     assert.equal(retry.status, 0, retry.stderr);
     assert.equal(countAttach(), attachedBefore);
+    // An older, fully valid signature over the inspected LOCAL normalized manifest is accepted.
+    const privateKey = JSON.parse(await fs.readFile(keyFile, 'utf8'));
+    const legacyPayload = {
+      appInternalId: remoteVersion.appInternalId, packageId: remoteVersion.appId,
+      version: remoteVersion.version, releaseNumber: remoteVersion.releaseNumber, channel: remoteVersion.channel,
+      packageSha256: fixture.sha256,
+      manifestSha256: await sha256HexOfString(JSON.stringify(fixture.manifest)),
+      developerKeyId: registeredKey.keyId
+    };
+    const legacyMeta = {keyId: registeredKey.keyId, publicKeySpkiBase64: registeredKey.publicKeySpkiBase64, signedByUid: 'fixture-owner'};
+    assert.notEqual(legacyPayload.manifestSha256, await sha256CanonicalManifest(fixture.manifest));
+    const legacySignature = await signReleaseArtifact(legacyPayload, privateKey.privateKeyPkcs8Base64, legacyMeta);
+    remoteVersion.developerSignature = legacySignature;
+    const legacyVerification = await runBinAsync([...verifyArgs, '--fingerprint', registeredKey.fingerprint], commonEnv);
+    assert.equal(legacyVerification.status, 0, legacyVerification.stderr);
+    assert.equal(JSON.parse(legacyVerification.stdout).manifestDigestMode, 'legacy-local');
+    const legacyRetry = await runBinAsync(['release', 'create', ogvV2, '--upload', '--channel=beta', '--key', keyFile, '--json'], commonEnv);
+    assert.equal(legacyRetry.status, 0, legacyRetry.stderr);
+    assert.equal(JSON.parse(legacyRetry.stdout).version.developerSignature.signatureBase64, legacySignature.signatureBase64);
+    assert.equal(countAttach(), attachedBefore);
+    // Never accept a legacy digest simply because it matches a permutation from the database.
+    const arbitraryRemoteDigest = await sha256HexOfString(JSON.stringify(reorderedManifest(fixture.manifest, 5)));
+    assert.notEqual(arbitraryRemoteDigest, legacyPayload.manifestSha256);
+    assert.notEqual(arbitraryRemoteDigest, await sha256CanonicalManifest(fixture.manifest));
+    remoteVersion.developerSignature = await signReleaseArtifact({...legacyPayload, manifestSha256: arbitraryRemoteDigest}, privateKey.privateKeyPkcs8Base64, legacyMeta);
+    const remoteOrderOnly = await runBinAsync(verifyArgs, commonEnv);
+    assert.equal(remoteOrderOnly.status, 1);
+    // Expected key and package hash are required just as in canonical verification.
+    const other = await generateEd25519KeyPair();
+    remoteVersion.developerSignature = await signReleaseArtifact(legacyPayload, other.privateKeyPkcs8Base64,
+      {keyId: other.keyId, publicKeySpkiBase64: other.publicKeySpkiBase64, signedByUid: 'other'});
+    const legacyWrongKey = await runBinAsync([...verifyArgs, '--fingerprint', registeredKey.fingerprint], commonEnv);
+    assert.equal(legacyWrongKey.status, 1);
+    const wrongKeyRetry = await runBinAsync(['release', 'sign', ogvV2, '--key', keyFile, '--upload', '--app', 'ogv-snake', '--version-id', 'ver_2'], commonEnv);
+    assert.equal(wrongKeyRetry.status, 1);
+    assert.equal(countAttach(), attachedBefore);
+    remoteVersion.developerSignature = await signReleaseArtifact({...legacyPayload, packageSha256: '0'.repeat(64)}, privateKey.privateKeyPkcs8Base64, legacyMeta);
+    const legacyWrongHash = await runBinAsync([...verifyArgs, '--fingerprint', registeredKey.fingerprint], commonEnv);
+    assert.equal(legacyWrongHash.status, 1);
+    remoteVersion.developerSignature = legacySignature;
+    wrongManifest = true;
+    const changedManifest = await runBinAsync(verifyArgs, commonEnv);
+    assert.equal(changedManifest.status, 1);
+    wrongManifest = false;
     // Wrong hash or caller-supplied channel mismatch must not send an attach request.
     remoteVersion.developerSignature = null;
     wrongHash = true;

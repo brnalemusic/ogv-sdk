@@ -7,7 +7,7 @@ import { inspectOgvPackage, packProject } from '../format/packager.js';
 import { extractZipArchive } from '../format/zip.js';
 import { isValidRolloutPercentage } from '../rollout.js';
 import { assertVersionStrictlyGreater, isValidSemver } from '../semver.js';
-import { canonicalizeJson, generateEd25519KeyPair, sha256HexOfString, signCanonicalPayload, signReleaseArtifact, verifyCanonicalPayload, verifyReleaseDeveloperSignature, } from '../trust.js';
+import { canonicalizeJson, generateEd25519KeyPair, sha256HexOfString, sha256CanonicalManifest, signCanonicalPayload, signReleaseArtifact, verifyCanonicalPayload, verifyReleaseDeveloperSignature, } from '../trust.js';
 const DEFAULT_SERVER_URL = 'https://chatvespera.vercel.app';
 const REQUEST_TIMEOUT_MS = 30_000;
 function getStringFlag(flags, key) {
@@ -183,8 +183,8 @@ async function readReleaseForVerification(options) {
         (options.expectedReleaseNumber !== undefined && options.expectedReleaseNumber !== String(version.releaseNumber))) {
         throw new Error('Os parâmetros de assinatura não correspondem aos metadados da release remota.');
     }
-    // The API verifies JSON.stringify of the persisted manifest; Firestore may reorder keys.
-    // Verify semantic equality above and hash the returned representation, not the local key order.
+    // Firestore may reorder nested object keys on every read. The normalized local
+    // manifest was checked for semantic equality above; sign its canonical digest.
     const payload = {
         appInternalId: version.appInternalId,
         packageId: manifest.id,
@@ -192,9 +192,29 @@ async function readReleaseForVerification(options) {
         releaseNumber: version.releaseNumber,
         channel: version.channel,
         packageSha256,
-        manifestSha256: await sha256HexOfString(JSON.stringify(version.manifest)),
+        manifestSha256: await sha256CanonicalManifest(manifest),
     };
     return { url, version, payload };
+}
+/**
+ * Check an already stored signature. Only the deterministic normalized manifest
+ * inspected from the exact local package is eligible for legacy JSON.stringify
+ * verification; never hash the current Firestore map representation as a fallback.
+ */
+async function verifyStoredManifestSignature(payload, localManifest, signature, expectedPublicKeySpkiBase64) {
+    const options = { expectedPublicKeySpkiBase64 };
+    const canonical = await verifyReleaseDeveloperSignature(payload, signature, options);
+    if (canonical.valid)
+        return { ...canonical, manifestDigestMode: 'canonical' };
+    if (canonical.code !== 'INVALID_SIGNATURE')
+        return canonical;
+    const legacyDigest = await sha256HexOfString(JSON.stringify(localManifest));
+    if (legacyDigest === payload.manifestSha256)
+        return canonical;
+    const legacy = await verifyReleaseDeveloperSignature({ ...payload, manifestSha256: legacyDigest }, signature, options);
+    return legacy.valid
+        ? { ...legacy, manifestDigestMode: 'legacy-local' }
+        : canonical;
 }
 async function signAndAttachRelease(options) {
     const { key, token, versionId, packageSha256 } = options;
@@ -206,9 +226,7 @@ async function signAndAttachRelease(options) {
     if (version.developerSignature) {
         const existing = version.developerSignature;
         if (existing.keyId === key.keyId) {
-            const check = await verifyReleaseDeveloperSignature(payload, existing, {
-                expectedPublicKeySpkiBase64: key.publicKeySpkiBase64,
-            });
+            const check = await verifyStoredManifestSignature(payload, options.manifest, existing, key.publicKeySpkiBase64);
             if (check.valid)
                 return { signature: existing, remote: version };
         }
@@ -431,7 +449,7 @@ export async function runReleaseCommand(positionals, flags) {
         }
         const appId = getStringFlag(flags, 'app') ?? inspection.manifest.id;
         const notes = getStringFlag(flags, 'notes') ?? inspection.manifest.publish?.releaseNotes ?? '';
-        const manifestSha256 = await sha256HexOfString(JSON.stringify(inspection.manifest));
+        const manifestSha256 = await sha256CanonicalManifest(inspection.manifest);
         let signatureJson;
         const sigPath = getStringFlag(flags, 'signature');
         if (sigPath) {
@@ -615,7 +633,7 @@ export async function runReleaseCommand(positionals, flags) {
         const appInternalId = getStringFlag(flags, 'app-internal-id') ?? inspection.manifest.id;
         const releaseNumber = Number.parseInt(getStringFlag(flags, 'release-number') ?? '1', 10);
         const signedByUid = getStringFlag(flags, 'uid') ?? key.keyId;
-        const manifestSha256 = await sha256HexOfString(JSON.stringify(inspection.manifest));
+        const manifestSha256 = await sha256CanonicalManifest(inspection.manifest);
         const signature = await signReleaseArtifact({
             appInternalId,
             packageId: inspection.manifest.id,
@@ -664,18 +682,22 @@ export async function runReleaseCommand(positionals, flags) {
             const signature = version.developerSignature;
             if (!signature)
                 throw new Error('A release não possui assinatura do desenvolvedor.');
-            const verified = await verifyReleaseDeveloperSignature({ ...payload, developerKeyId: signature.keyId }, signature);
+            const verified = await verifyStoredManifestSignature({ ...payload, developerKeyId: signature.keyId }, inspection.manifest, signature);
             if (!verified.valid || (fingerprint && fingerprint !== signature.keyFingerprint.toLowerCase())) {
                 throw new Error(verified.reason ?? 'Fingerprint não corresponde à chave pública esperada.');
             }
             const summary = { ok: true, appId, versionId, packageSha256: inspection.sha256,
                 fingerprint: signature.keyFingerprint, fingerprintMatched: Boolean(fingerprint),
-                keyRevocationChecked: false, status: version.status };
+                keyRevocationChecked: false, status: version.status,
+                manifestDigestMode: 'manifestDigestMode' in verified ? verified.manifestDigestMode : undefined };
             if (asJson)
                 outputJson(summary);
             else {
                 console.log(`[ogv release verify] Assinatura Ed25519 válida para ${appId}/${versionId} e hash do pacote.`);
                 console.log(`  Fingerprint: ${signature.keyFingerprint}`);
+                if ('manifestDigestMode' in verified && verified.manifestDigestMode === 'legacy-local') {
+                    console.log('  Digest de manifesto legado confirmado a partir do pacote local exato.');
+                }
                 if (!fingerprint)
                     console.log('  Sem fingerprint esperado; identidade da chave não foi confirmada independentemente.');
                 console.log('  A revogação da chave não foi consultada; revisão administrativa e contrassinatura continuam obrigatórias.');

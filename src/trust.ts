@@ -9,6 +9,7 @@ import { compareSemver } from './semver.js';
 import type {
   OgvAuthorityCountersignature,
   OgvDeveloperSignature,
+  OgvManifestV1,
   OgvReleaseChannel,
   OgvSignedDistributionMetadata,
   OgvSignedDistributionMetadataPayload,
@@ -142,6 +143,14 @@ export async function sha256HexOfBytes(bytes: Uint8Array): Promise<string> {
 
 export async function sha256HexOfString(text: string): Promise<string> {
   return sha256HexOfBytes(new TextEncoder().encode(text));
+}
+
+/**
+ * SHA-256 of the normalized manifest's canonical JSON, independent of database
+ * object key order. Arrays retain order; see canonicalizeJson for the contract.
+ */
+export async function sha256CanonicalManifest(manifest: OgvManifestV1): Promise<string> {
+  return sha256HexOfString(canonicalizeJson(manifest));
 }
 
 export async function computeKeyFingerprint(publicKeySpkiBase64: string): Promise<string> {
