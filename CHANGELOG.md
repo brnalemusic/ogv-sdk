@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [1.1.3] — 2026-12-22
+
+### Corrigido
+- Assinaturas Ed25519 de release usam o SHA-256 do manifesto JSON canônico, evitando divergências quando o Firestore reordena campos.
+- Verificação e retentativas preservam assinaturas legadas válidas do pacote original sem aceitar metadados ou chaves divergentes.
+- Documentação/skill de publicação atualizadas em conjunto com o backend do Vespera.
+
 ## [1.1.0] — 2026-12-22
 
 ### Adicionado
