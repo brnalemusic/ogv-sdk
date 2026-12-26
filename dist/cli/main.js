@@ -1,10 +1,18 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { buildProject, createProjectTemplate, inspectOgvPackage, packProject, validateProjectFiles, } from '../format/packager.js';
+import { buildProject, inspectOgvPackage, packProject, validateProjectFiles, } from '../format/packager.js';
 import { OGV_CLI_VERSION, OGV_DOCS_URL, OGV_REPO, OGV_SITE_URL } from '../version.js';
 import { OGV_EMBEDDED_SECRET_CODES } from '../format/secrets.js';
-import { CliUsageError, parseArgs } from './args.js';
+import { CliUsageError, closest, parseArgs } from './args.js';
 import { readProjectFiles } from './project-files.js';
+import { runDev } from './dev.js';
+import { runDoctor } from './doctor.js';
+import { runInit } from './init.js';
+import { runKeysCommand } from './keys.js';
+import { runLogin, runLogout, runWhoami } from './login.js';
+import { printFailure } from './output.js';
+import { runBump, runExplain, runMedia, runSkills } from './project-tools.js';
+import { runPublish } from './publish.js';
 import { runReleaseCommand } from './release.js';
 import { testProjectFiles } from './tester.js';
 import { checkForUpdates, performSelfUpdate } from './updater.js';
@@ -12,13 +20,32 @@ function printUsage() {
     console.log(`OGV SDK CLI (${OGV_CLI_VERSION}) — Open Gaming Vespera
 
 Uso:
-  ogv init <dir> [--id <id>] [--name <nome>] [--type game|application] [--developer <nome>]
-  ogv validate <dir>
+
+Criar e testar
+  ogv init <dir> [--template canvas|platformer|puzzle|webgl|app] [--name <nome>] [--id <id>]
+           [--type game|application] [--developer <nome>] [--force]
+  ogv dev [dir] [--port <n>] [--no-open]        Abre o jogo no Runtime real, com recarga
+  ogv test <dir>                                Verifica o projeto inteiro
+  ogv validate <dir>                            Verifica manifesto, arquivos e segurança
+  ogv media check|generate|resize <arte.png> [dir] [--slot icon|cover|banner] [--force]
+  ogv bump [dir] [patch|minor|major|beta|<versão>] [--notes <texto>]
+
+Publicar
+  ogv login | logout | whoami                   Conecta este computador à sua conta
+  ogv keys <new|import|list|use|register|...>   Chaves de assinatura; veja "ogv keys help"
+  ogv publish [dir] [--channel stable|beta|alpha] [--notes <texto>] [--key <chave>] [--dry-run]
+              [--register] [--replace] [--submit --confirm-review-terms] [--json]
+  ogv release <create|sign|verify|submit|status|...>  Etapas separadas; veja "ogv release help"
+
+Pacote
   ogv build <dir> [--out <pasta>]
-  ogv test <dir>
   ogv pack <dir> [--out <arquivo.ogv>]
   ogv inspect <arquivo.ogv>
-  ogv release <create|validate|sign|submit|status|history|cancel|promote|rollout|keygen>
+
+Ajuda
+  ogv doctor [dir]                              Encontra problemas de ambiente, conta e chave
+  ogv explain [código]                          Explica um código de erro, sem internet
+  ogv skills list|install [dir] [--agent claude|codex|cursor|all] [--global]
   ogv version
   ogv update [--check] [--force]
   ogv help
@@ -55,7 +82,7 @@ export async function runCli(argv) {
         console.error(`[ogv] ${err.message} Consulte "ogv help" ou "ogv release help".`);
         return 1;
     }
-    if (!command || command === 'help' || command === '--help' || command === '-h' || (flags.help && command !== 'release')) {
+    if (!command || command === 'help' || command === '--help' || command === '-h' || (flags.help && command !== 'release' && command !== 'keys')) {
         printUsage();
         return 0;
     }
@@ -79,26 +106,30 @@ export async function runCli(argv) {
         }
         return code;
     }
-    if (command === 'init') {
-        const targetDir = path.resolve(positionals[0] || '.');
-        const rawId = typeof flags.id === 'string'
-            ? flags.id
-            : path.basename(targetDir).toLowerCase().replace(/[^a-z0-9._-]/g, '-');
-        const id = rawId.length >= 3 ? rawId : `ogv-${rawId}`;
-        const name = typeof flags.name === 'string' ? flags.name : path.basename(targetDir);
-        const type = flags.type === 'application' ? 'application' : 'game';
-        const developerName = typeof flags.developer === 'string' ? flags.developer : 'OGV Developer';
-        const template = createProjectTemplate({ id, name, type, developerName });
-        for (const [relPath, content] of Object.entries(template)) {
-            if (relPath === '.keep')
-                continue;
-            const outPath = path.join(targetDir, relPath);
-            await fs.mkdir(path.dirname(outPath), { recursive: true });
-            await fs.writeFile(outPath, content);
+    const commands = {
+        init: () => runInit(positionals, flags),
+        dev: () => runDev(positionals, flags),
+        login: () => runLogin(flags),
+        logout: () => runLogout(flags),
+        whoami: () => runWhoami(flags),
+        keys: () => runKeysCommand(positionals, flags),
+        publish: () => runPublish(positionals, flags),
+        doctor: () => runDoctor(positionals, flags),
+        bump: () => runBump(positionals, flags),
+        media: () => runMedia(positionals, flags),
+        explain: () => runExplain(positionals, flags),
+        skills: () => runSkills(positionals, flags),
+    };
+    if (Object.hasOwn(commands, command)) {
+        try {
+            const code = await commands[command]();
+            if (code === 0 && !flags.json && ['init', 'publish'].includes(command))
+                await maybeNotifyUpdate();
+            return code;
         }
-        console.log(`[ogv init] Projeto ${type} "${name}" (${id}) criado em ${targetDir}`);
-        await maybeNotifyUpdate();
-        return 0;
+        catch (err) {
+            return printFailure(command, err, Boolean(flags.json));
+        }
     }
     if (command === 'validate') {
         const dir = path.resolve(positionals[0] || '.');
@@ -204,7 +235,8 @@ export async function runCli(argv) {
         await maybeNotifyUpdate();
         return 0;
     }
-    console.error(`Comando desconhecido: ${command}`);
+    const near = closest(command, [...Object.keys(commands), 'validate', 'build', 'test', 'pack', 'inspect', 'release', 'update', 'version']);
+    console.error(`Comando desconhecido: ${command}.${near ? ` Você quis dizer "ogv ${near}"?` : ''}`);
     printUsage();
     return 1;
 }

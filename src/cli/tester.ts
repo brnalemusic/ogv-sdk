@@ -55,6 +55,30 @@ function normalizeLocalRef(entryPath: string, rawRef: string): string | null {
   return resolved.join('/');
 }
 
+const RELATIVE_IMPORT_RE = /(?:^|[;\n}])\s*(?:import|export)\b[^'"`;()]*?["']\.{1,2}\/[^"']+["']|\bimport\s*\(\s*["'`]\.{1,2}\//;
+const MEDIA_TAG_RE = /<(?:img|audio|video|source)\b[^>]*?\ssrc\s*=\s*["'](?!data:|blob:)([^"'{]+)["']/gi;
+const CSS_URL_RE = /url\(\s*["']?(?!data:|blob:|#)([^"')]+)["']?\s*\)/gi;
+
+/**
+ * The Runtime inlines scripts and styles in the HTML and serves no URLs, so these
+ * references work in a browser tab but never inside the console.
+ */
+function findRuntimeOnlyProblems(files: Map<string, Uint8Array>, html: string): { imports: string[]; media: string[] } {
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const imports: string[] = [];
+  const media = [...html.matchAll(MEDIA_TAG_RE)].map((match) => match[1]);
+  if (/<script\b[^>]*type\s*=\s*["']module["']/i.test(html)) {
+    if (RELATIVE_IMPORT_RE.test(html)) imports.push('HTML de entrada');
+    for (const [file, bytes] of files) {
+      if (/\.m?js$/i.test(file) && !file.startsWith('vendor/') && RELATIVE_IMPORT_RE.test(decoder.decode(bytes))) imports.push(file);
+    }
+  }
+  for (const [file, bytes] of files) {
+    if (/\.css$/i.test(file)) for (const match of decoder.decode(bytes).matchAll(CSS_URL_RE)) media.push(`${file}: ${match[1]}`);
+  }
+  return { imports, media };
+}
+
 export async function testProjectFiles(files: Map<string, Uint8Array>): Promise<OgvProjectTestResult> {
   const checks: OgvTestCheck[] = [];
   const decoder = new TextDecoder('utf-8', { fatal: false });
@@ -192,6 +216,32 @@ export async function testProjectFiles(files: Map<string, Uint8Array>): Promise<
       if (rule.pattern.test(content)) {
         unsafeHits.push(`${filePath} (${rule.label})`);
       }
+    }
+  }
+
+  const entry = build.files.get(entryPath);
+  if (entry) {
+    const { imports, media } = findRuntimeOnlyProblems(build.files, decoder.decode(entry));
+    if (imports.length > 0) {
+      checks.push({
+        name: 'module-imports',
+        status: 'fail',
+        detail: `RELATIVE_MODULE_IMPORT: imports relativos não resolvem no Runtime (${imports.join(', ')}). Junte os módulos com um bundler ou use scripts comuns.`,
+      });
+    }
+    if (/<form\b/i.test(decoder.decode(entry))) {
+      checks.push({
+        name: 'forms',
+        status: 'warn',
+        detail: 'FORM_SUBMIT_BLOCKED: o sandbox não dispara o evento submit de <form>. Trate o clique do botão e a tecla Enter.',
+      });
+    }
+    if (media.length > 0) {
+      checks.push({
+        name: 'media-refs',
+        status: 'warn',
+        detail: `RELATIVE_MEDIA_SRC: estes arquivos não aparecem no Runtime por caminho relativo: ${media.slice(0, 5).join(', ')}. Use OGV.system.getAssetUrl().`,
+      });
     }
   }
 

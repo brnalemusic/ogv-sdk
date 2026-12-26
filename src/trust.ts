@@ -52,6 +52,14 @@ export interface OgvReleaseSigningInput {
   developerKeyId: string;
 }
 
+/** v2 can be signed offline: every field is known before the package is uploaded. */
+export interface OgvReleaseSigningInputV2 {
+  packageId: string;
+  version: string;
+  packageSha256: string;
+  manifestSha256: string;
+}
+
 export interface OgvAuthorityCountersignInput {
   appInternalId: string;
   packageId: string;
@@ -146,8 +154,8 @@ export async function sha256HexOfString(text: string): Promise<string> {
 }
 
 /**
- * SHA-256 of the normalized manifest's canonical JSON, independent of database
- * object key order. Arrays retain order; see canonicalizeJson for the contract.
+ * Hash the normalized manifest independently of map iteration order.
+ * All new developer and authority release signatures use this digest.
  */
 export async function sha256CanonicalManifest(manifest: OgvManifestV1): Promise<string> {
   return sha256HexOfString(canonicalizeJson(manifest));
@@ -308,6 +316,42 @@ export function buildReleaseSigningPayload(input: OgvReleaseSigningInput) {
   };
 }
 
+export function buildReleaseSigningPayloadV2(input: OgvReleaseSigningInputV2, keyFingerprint: string) {
+  return {
+    type: 'ogv.release.signature.v2' as const,
+    packageId: input.packageId,
+    version: input.version,
+    packageSha256: input.packageSha256.toLowerCase(),
+    manifestSha256: input.manifestSha256.toLowerCase(),
+    keyFingerprint: keyFingerprint.toLowerCase(),
+  };
+}
+
+/** Channel, release number and app identity stay protected by the authority countersignature. */
+export async function signReleaseArtifactV2(
+  input: OgvReleaseSigningInputV2,
+  privateKeyPkcs8Base64: string,
+  meta: { publicKeySpkiBase64: string; signedByUid?: string }
+): Promise<OgvDeveloperSignature> {
+  const keyFingerprint = await computeKeyFingerprint(meta.publicKeySpkiBase64);
+  const keyId = `ogvkey_${keyFingerprint.slice(0, 16)}`;
+  const { payloadSha256, signatureBase64 } = await signCanonicalPayload(
+    buildReleaseSigningPayloadV2(input, keyFingerprint),
+    privateKeyPkcs8Base64
+  );
+  return {
+    algorithm: 'Ed25519',
+    payloadVersion: 2,
+    keyId,
+    keyFingerprint,
+    publicKeySpkiBase64: meta.publicKeySpkiBase64,
+    signedByUid: meta.signedByUid ?? keyId,
+    signedAt: new Date().toISOString(),
+    payloadSha256,
+    signatureBase64,
+  };
+}
+
 export async function signReleaseArtifact(
   input: OgvReleaseSigningInput,
   privateKeyPkcs8Base64: string,
@@ -356,9 +400,16 @@ export async function verifyReleaseDeveloperSignature(
     };
   }
 
+  let computedFingerprint: string;
+  try {
+    computedFingerprint = await computeKeyFingerprint(signature.publicKeySpkiBase64);
+  } catch {
+    return { valid: false, code: 'INVALID_PUBLIC_KEY', reason: 'A chave pública da assinatura é inválida.' };
+  }
+
   if (
     options?.expectedPublicKeySpkiBase64 &&
-    signature.publicKeySpkiBase64.trim() !== options.expectedPublicKeySpkiBase64.trim()
+    computedFingerprint !== (await computeKeyFingerprint(options.expectedPublicKeySpkiBase64))
   ) {
     return {
       valid: false,
@@ -367,7 +418,6 @@ export async function verifyReleaseDeveloperSignature(
     };
   }
 
-  const computedFingerprint = await computeKeyFingerprint(signature.publicKeySpkiBase64);
   if (computedFingerprint.toLowerCase() !== signature.keyFingerprint.toLowerCase()) {
     return {
       valid: false,
@@ -376,7 +426,10 @@ export async function verifyReleaseDeveloperSignature(
     };
   }
 
-  const payload = buildReleaseSigningPayload({ ...input, developerKeyId: signature.keyId });
+  const payload =
+    signature.payloadVersion === 2
+      ? buildReleaseSigningPayloadV2(input, computedFingerprint)
+      : buildReleaseSigningPayload({ ...input, developerKeyId: signature.keyId });
   const verifyRes = await verifyCanonicalPayload(
     payload,
     signature.signatureBase64,

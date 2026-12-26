@@ -1,17 +1,18 @@
 export type CliFlags = Record<string, string | boolean>;
 
 const BOOLEAN_FLAGS = new Set([
-  'check', 'confirm-review-terms', 'force', 'help', 'json', 'local', 'sign', 'upload',
+  'check', 'confirm-review-terms', 'dry-run', 'force', 'global', 'help', 'json', 'local', 'no-open', 'no-passphrase',
+  'public', 'register', 'replace', 'sign', 'submit', 'upload', 'yes',
 ]);
 
 const VALUE_FLAGS = new Set([
-  'action', 'app', 'app-internal-id', 'base', 'channel', 'critical-justification', 'developer',
-  'fingerprint', 'id', 'idempotency-key', 'key', 'limit', 'name', 'notes', 'out', 'percentage',
-  'prefix', 'public-out', 'reason', 'release-number', 'rollout', 'runtime', 'server', 'signature',
-  'to', 'token', 'type', 'uid', 'version-id',
+  'action', 'agent', 'app', 'app-internal-id', 'base', 'channel', 'critical-justification', 'developer',
+  'fingerprint', 'id', 'idempotency-key', 'key', 'label', 'limit', 'name', 'notes', 'out', 'percentage',
+  'port', 'prefix', 'public-out', 'reason', 'release-number', 'rollout', 'runtime', 'server', 'signature',
+  'slot', 'template', 'to', 'token', 'type', 'uid', 'version-id',
 ]);
 
-const SHORT_FLAGS: Readonly<Record<string, string>> = { h: 'help' };
+const SHORT_FLAGS: Readonly<Record<string, string>> = { h: 'help', y: 'yes' };
 
 export class CliUsageError extends Error {}
 
@@ -31,12 +32,18 @@ function editDistance(a: string, b: string): number {
   return previous[b.length];
 }
 
-function unknownFlag(name: string): CliUsageError {
-  const [closest] = [...BOOLEAN_FLAGS, ...VALUE_FLAGS]
-    .map((flag) => ({ flag, distance: editDistance(name, flag) }))
+/** The most similar option, when it is close enough to be a typo. */
+export function closest(value: string, options: readonly string[]): string | null {
+  const limit = Math.max(2, Math.floor(value.length / 6));
+  const [best] = options
+    .map((option) => ({ option, distance: editDistance(value, option) }))
     .sort((a, b) => a.distance - b.distance);
-  const hint = closest.distance <= 2 ? ` Você quis dizer --${closest.flag}?` : '';
-  return new CliUsageError(`Opção desconhecida: --${name}.${hint}`);
+  return best && best.distance <= limit ? best.option : null;
+}
+
+function unknownFlag(name: string): CliUsageError {
+  const near = closest(name, [...BOOLEAN_FLAGS, ...VALUE_FLAGS]);
+  return new CliUsageError(`Opção desconhecida: --${name}.${near ? ` Você quis dizer --${near}?` : ''}`);
 }
 
 /** Flags are declared so a boolean flag never consumes the argument that follows it. */

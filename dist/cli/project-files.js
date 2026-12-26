@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', '.ogv-build']);
+const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', '.github', '.vscode', '.ogv-build', '.claude', '.agents', '.cursor']);
 const SKIPPED_FILES = new Set(['.ogvignore', '.ds_store', 'thumbs.db']);
 /** CLI outputs and local environment files never belong to a distributed package. */
 function isAlwaysExcluded(name) {

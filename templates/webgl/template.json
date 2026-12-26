@@ -1,0 +1,1 @@
+{ "type": "game", "title": "WebGL 2 com shader próprio", "base": "_game", "permissions": ["storage"], "categories": ["arcade"], "graphics": { "webgl2": true, "minFpsTarget": 60 } }

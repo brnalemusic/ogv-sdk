@@ -1,5 +1,4 @@
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import {
   OGV_RELEASE_CHANNELS,
@@ -23,6 +22,11 @@ import {
   verifyCanonicalPayload,
   verifyReleaseDeveloperSignature,
 } from '../trust.js';
+import { signPackage } from '../portal-client.js';
+import type { OgvSigningKey } from '../signing-key.js';
+import { createTransport, DEFAULT_SERVER_URL, fetchCapabilities, resolveServer, resolveToken as resolveAuth, uploadRelease, type OgvServerCapabilities } from './api.js';
+import { keysDir, resolveSigningKey } from './local-store.js';
+import { describeFailure, printFailure } from './output.js';
 import { readProjectFiles } from './project-files.js';
 import type {
   OgvDeveloperSignature,
@@ -32,7 +36,6 @@ import type {
   OgvRolloutPercentage,
 } from '../types.js';
 
-const DEFAULT_SERVER_URL = 'https://chatvespera.vercel.app';
 const REQUEST_TIMEOUT_MS = 30_000;
 
 interface ApiResult<T = Record<string, unknown>> {
@@ -42,25 +45,9 @@ interface ApiResult<T = Record<string, unknown>> {
   error?: string;
 }
 
-interface SigningKeyFile {
-  keyId: string;
-  publicKeySpkiBase64: string;
-  privateKeyPkcs8Base64: string;
-  fingerprint?: string;
-}
-
 function getStringFlag(flags: Record<string, string | boolean>, key: string): string | undefined {
   const val = flags[key];
   return typeof val === 'string' && val.trim() ? val.trim() : undefined;
-}
-
-function resolveServer(flags: Record<string, string | boolean>): string {
-  const raw = getStringFlag(flags, 'server') ?? process.env.OGV_API_URL ?? DEFAULT_SERVER_URL;
-  return raw.replace(/\/+$/, '');
-}
-
-function resolveToken(flags: Record<string, string | boolean>): string {
-  return getStringFlag(flags, 'token') ?? process.env.OGV_TOKEN?.trim() ?? '';
 }
 
 function parseChannel(raw: string | undefined, fallback: OgvReleaseChannel = 'stable'): OgvReleaseChannel | null {
@@ -106,6 +93,11 @@ async function loadPackageBytes(targetPath: string, outPathOverride?: string): P
 
   const raw = await fs.readFile(resolved);
   return { ok: true, bytes: new Uint8Array(raw), ogvPath: resolved };
+}
+
+function withAction(err: { error?: string; code?: string }): string {
+  const { action } = describeFailure(err);
+  return action ? `\n  Como resolver: ${action}` : '';
 }
 
 async function apiFetchJson<T = Record<string, unknown>>(
@@ -160,7 +152,7 @@ async function apiFetchJson<T = Record<string, unknown>>(
         ok: false,
         status: res.status,
         data: parsed,
-        error: errObj?.code ? `${detail} (${cleanError(errObj.code)})` : detail,
+        error: errObj?.code ? `${detail} (${cleanError(errObj.code)})${withAction(errObj)}` : detail,
       };
     }
     return { ok: true, status: res.status, data: parsed };
@@ -174,30 +166,20 @@ async function apiFetchJson<T = Record<string, unknown>>(
   }
 }
 
-async function loadSigningKey(flags: Record<string, string | boolean>): Promise<SigningKeyFile> {
-  const keyPath = getStringFlag(flags, 'key');
-  let rawJson: string;
-  if (keyPath) {
-    rawJson = await fs.readFile(path.resolve(keyPath), 'utf8');
-  } else if (process.env.OGV_SIGNING_KEY?.trim()) {
-    rawJson = process.env.OGV_SIGNING_KEY.trim();
-  } else {
-    throw new Error('Informe a chave privada via --key <arquivo.json> ou variável de ambiente OGV_SIGNING_KEY.');
-  }
+const loadSigningKey = async (flags: Record<string, string | boolean>, appId?: string): Promise<OgvSigningKey> =>
+  (await resolveSigningKey({ reference: getStringFlag(flags, 'key'), appId })).key;
 
-  let parsed: Partial<SigningKeyFile>;
+/** Older servers have no capabilities route; they get the first protocol. */
+async function readCapabilities(server: string): Promise<OgvServerCapabilities | null> {
   try {
-    parsed = JSON.parse(rawJson) as Partial<SigningKeyFile>;
+    return (await fetchCapabilities(server)).capabilities;
   } catch {
-    throw new Error('Arquivo/segredo de assinatura não contém JSON válido.');
+    return null;
   }
-  if (!parsed || typeof parsed.keyId !== 'string' || !parsed.keyId ||
-      typeof parsed.publicKeySpkiBase64 !== 'string' || !parsed.publicKeySpkiBase64 ||
-      typeof parsed.privateKeyPkcs8Base64 !== 'string' || !parsed.privateKeyPkcs8Base64) {
-    throw new Error('Arquivo de chave inválido: campos obrigatórios keyId, publicKeySpkiBase64, privateKeyPkcs8Base64.');
-  }
-  return parsed as SigningKeyFile;
 }
+
+const supportsSignatureV2 = (capabilities: OgvServerCapabilities | null) =>
+  Boolean(capabilities?.signatureVersions?.includes(2));
 
 /** Read authoritative persisted metadata before signing, never guess IDs or sequence numbers. */
 async function readReleaseForVerification(options: {
@@ -276,7 +258,7 @@ async function verifyStoredManifestSignature(
 }
 
 async function signAndAttachRelease(options: Parameters<typeof readReleaseForVerification>[0] & {
-  key: SigningKeyFile; signedByUid?: string;
+  key: OgvSigningKey; signedByUid?: string; signatureV2?: boolean;
 }): Promise<{ signature: OgvDeveloperSignature; remote: OgvVersionRecord }> {
   const { key, token, versionId, packageSha256 } = options;
   const result = await readReleaseForVerification(options);
@@ -285,8 +267,8 @@ async function signAndAttachRelease(options: Parameters<typeof readReleaseForVer
   if (version.revoked || version.status === 'revoked') throw new Error('A release está revogada.');
   if (version.developerSignature) {
     const existing = version.developerSignature;
-    if (existing.keyId === key.keyId) {
-      const check = await verifyStoredManifestSignature(payload, options.manifest, existing, key.publicKeySpkiBase64);
+    if (existing.keyFingerprint.toLowerCase() === key.fingerprint) {
+      const check = await verifyStoredManifestSignature({ ...payload, developerKeyId: existing.keyId }, options.manifest, existing, key.publicKeySpkiBase64);
       if (check.valid) return { signature: existing, remote: version };
     }
     throw new Error('A release já contém outra assinatura ou uma assinatura inválida; não será sobrescrita automaticamente.');
@@ -294,11 +276,15 @@ async function signAndAttachRelease(options: Parameters<typeof readReleaseForVer
   if (!['draft', 'changes_requested', 'pending_review', 'in_review'].includes(version.status)) {
     throw new Error('A release não está em estado apropriado para anexar uma assinatura; crie uma nova release.');
   }
-  const signature = await signReleaseArtifact(payload, key.privateKeyPkcs8Base64, {
-    keyId: key.keyId,
-    publicKeySpkiBase64: key.publicKeySpkiBase64,
-    signedByUid: options.signedByUid ?? key.keyId,
-  });
+  const signature = options.signatureV2
+    ? await signPackage(key, {
+        packageId: options.manifest.id, version: options.manifest.version, packageSha256, manifest: options.manifest,
+      })
+    : await signReleaseArtifact(payload, key.privateKeyPkcs8Base64, {
+        keyId: key.keyId,
+        publicKeySpkiBase64: key.publicKeySpkiBase64,
+        signedByUid: options.signedByUid ?? key.keyId,
+      });
   const localCheck = await verifyReleaseDeveloperSignature(payload, signature, {
     expectedPublicKeySpkiBase64: key.publicKeySpkiBase64,
   });
@@ -345,7 +331,9 @@ Uso:
 Variáveis de ambiente:
   OGV_API_URL       URL base da API do Vespera (padrão: ${DEFAULT_SERVER_URL})
   OGV_TOKEN         Token CI/CD com escopo restrito (release:create, release:submit, etc.)
-  OGV_SIGNING_KEY   Conteúdo JSON da chave Ed25519 (alternativa a --key)
+  OGV_SIGNING_KEY   Conteúdo da chave Ed25519: JSON do OGV, PEM, JWK ou OpenSSH (alternativa a --key)
+
+--key aceita um arquivo ou uma chave de "ogv keys list". Sem --key, vale a chave padrão deste computador.
 
 keygen sem --out salva a chave em ~/.ogv/keys. submit sem --channel mantém o canal da release.
 
@@ -359,18 +347,30 @@ export async function runReleaseCommand(
   const [subcommand, target] = positionals;
   const asJson = Boolean(flags.json);
   const server = resolveServer(flags);
-  const token = resolveToken(flags);
+  let token = '';
+  // Only a token given explicitly makes `create` upload on its own; a saved login never does.
+  let explicitToken = false;
 
   if (!subcommand || subcommand === 'help' || Boolean(flags.help)) {
     printReleaseUsage();
     return 0;
+  }
+  if (!['keygen', 'validate'].includes(subcommand)) {
+    try {
+      const auth = await resolveAuth(flags, server);
+      token = auth?.token ?? '';
+      explicitToken = auth !== null && auth.source !== 'login';
+    } catch (err) {
+      const offline = (subcommand === 'sign' || subcommand === 'create') && !flags.upload;
+      if (!offline) return printFailure(`release ${subcommand}`, err);
+    }
   }
 
   // 1. keygen
   if (subcommand === 'keygen') {
     const prefix = getStringFlag(flags, 'prefix') ?? 'ogvkey';
     const pair = await generateEd25519KeyPair(prefix);
-    const outFile = path.resolve(getStringFlag(flags, 'out') ?? path.join(os.homedir(), '.ogv', 'keys', `${pair.keyId}.json`));
+    const outFile = path.resolve(getStringFlag(flags, 'out') ?? path.join(keysDir(), `${pair.keyId}.json`));
     await fs.mkdir(path.dirname(outFile), { recursive: true });
     await fs.writeFile(
       outFile,
@@ -531,16 +531,16 @@ export async function runReleaseCommand(
       JSON.parse(signatureJson); // Validate JSON before upload
     }
 
-    const shouldUpload = Boolean(flags.upload) || (Boolean(token) && !Boolean(flags.local));
+    const shouldUpload = Boolean(flags.upload) || (explicitToken && !flags.local);
     const wantsSigning = Boolean(flags.sign) || Boolean(flags.key);
     if (wantsSigning && (!shouldUpload || signatureJson)) {
       console.error('Erro: --key/--sign requer upload e não pode ser combinado com --signature.');
       return 1;
     }
-    let signingKey: SigningKeyFile | undefined;
+    let signingKey: OgvSigningKey | undefined;
     if (wantsSigning) {
       try {
-        signingKey = await loadSigningKey(flags);
+        signingKey = await loadSigningKey(flags, appId);
         // Fail locally before uploading if the keypair is malformed or a credential is embedded in the package.
         const probe = { type: 'ogv.cli.keypair-check.v1' };
         const proof = await signCanonicalPayload(probe, signingKey.privateKeyPkcs8Base64);
@@ -563,11 +563,43 @@ export async function runReleaseCommand(
     }
     if (shouldUpload) {
       if (!token) {
-        console.error('Erro: informe o token via --token ou variável OGV_TOKEN para fazer upload.');
+        console.error('Erro: para fazer upload, rode "ogv login" ou informe o token via --token ou OGV_TOKEN.');
         return 1;
       }
       const idempotencyKey =
         getStringFlag(flags, 'idempotency-key') ?? `ogv-cli-create-${inspection.sha256.slice(0, 24)}`;
+      const capabilities = await readCapabilities(server);
+      if (supportsSignatureV2(capabilities)) {
+        try {
+          const developerSignature = signingKey
+            ? await signPackage(signingKey, {
+                packageId: inspection.manifest.id, version: inspection.manifest.version,
+                packageSha256: inspection.sha256, manifest: inspection.manifest,
+              })
+            : signatureJson ? (JSON.parse(signatureJson) as OgvDeveloperSignature) : undefined;
+          const connection = {
+            server, token, source: 'flag' as const, getToken: async () => token, transport: createTransport(server),
+          };
+          const result = await uploadRelease(connection, loaded.bytes,
+            { appId, channel, releaseNotes: notes || undefined, developerSignature }, { idempotencyKey, quiet: asJson });
+          let version = result.version;
+          if (signingKey) {
+            // Confirms what the server stored; signs a draft that was already there without a signature.
+            ({ remote: version } = await signAndAttachRelease({
+              server, token, appId, versionId: version.id, key: signingKey, manifest: inspection.manifest,
+              packageSha256: inspection.sha256, expectedChannel: channel, signatureV2: true,
+            }));
+          }
+          if (asJson) outputJson({ ...result, version, signed: Boolean(version.developerSignature) });
+          else {
+            console.log(`[ogv release create] ${result.idempotentReplay ? 'Esta release já tinha sido enviada' : 'Upload enviado para quarentena'}: ${appId}@${version.version} (versionId: ${version.id}, canal: ${version.channel ?? channel}).`);
+            console.log(version.developerSignature ? '  Assinatura confirmada no servidor.' : '  O rascunho está sem assinatura.');
+          }
+          return 0;
+        } catch (err) {
+          return printFailure('release create', err);
+        }
+      }
       const form = new FormData();
       const copy = new Uint8Array(loaded.bytes.byteLength);
       copy.set(loaded.bytes);
@@ -663,12 +695,11 @@ export async function runReleaseCommand(
       console.error(`Erro: canal inválido. Use: ${OGV_RELEASE_CHANNELS.join(', ')}.`);
       return 1;
     }
-    let key: SigningKeyFile;
+    let key: OgvSigningKey;
     try {
-      key = await loadSigningKey(flags);
+      key = await loadSigningKey(flags, inspection.manifest.id);
     } catch (err) {
-      console.error(`[ogv release sign] ${err instanceof Error ? err.message : String(err)}`);
-      return 1;
+      return printFailure('release sign', err);
     }
 
     if (flags.upload) {
@@ -686,6 +717,7 @@ export async function runReleaseCommand(
           expectedInternalId: getStringFlag(flags, 'app-internal-id'),
           expectedReleaseNumber: getStringFlag(flags, 'release-number'),
           signedByUid: getStringFlag(flags, 'uid'),
+          signatureV2: supportsSignatureV2(await readCapabilities(server)),
         });
         const outPath = path.resolve(getStringFlag(flags, 'out') ?? `${resolvedOgv}.sig.json`);
         await fs.mkdir(path.dirname(outPath), { recursive: true });
@@ -704,7 +736,12 @@ export async function runReleaseCommand(
     const signedByUid = getStringFlag(flags, 'uid') ?? key.keyId;
     const manifestSha256 = await sha256CanonicalManifest(inspection.manifest);
 
-    const signature: OgvDeveloperSignature = await signReleaseArtifact(
+    // v1 needs values that only the server knows. Without them, sign what is already final: the package.
+    const wantsV1 = Boolean(flags['app-internal-id'] || flags['release-number']);
+    const signature: OgvDeveloperSignature = !wantsV1 ? await signPackage(key, {
+      packageId: inspection.manifest.id, version: inspection.manifest.version,
+      packageSha256: inspection.sha256, manifest: inspection.manifest,
+    }) : await signReleaseArtifact(
       {
         appInternalId,
         packageId: inspection.manifest.id,
@@ -784,7 +821,7 @@ export async function runReleaseCommand(
 
   // Remote commands require token
   if (!token) {
-    console.error('Erro: autenticação obrigatória. Informe --token <tok> ou defina OGV_TOKEN.');
+    console.error('Erro: autenticação obrigatória. Rode "ogv login", informe --token <tok> ou defina OGV_TOKEN.');
     return 1;
   }
 

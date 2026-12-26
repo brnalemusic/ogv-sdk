@@ -2,6 +2,27 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [2.0.0] — não publicada
+
+### Adicionado
+- `ogv login`, `logout` e `whoami`: conecta o computador à conta pelo navegador, sem copiar tokens.
+- `ogv keys`: cria, importa (JSON do OGV, PEM, JWK, OpenSSH sem senha), escolhe, verifica, registra, troca, aposenta e revoga chaves. No computador, a chave pode ter senha; na conta, a cópia é sempre cifrada antes do envio.
+- `ogv publish`: testa, empacota, assina, envia, confere e, com confirmação, submete. Repetir o comando continua do ponto em que parou.
+- `ogv dev`: abre o jogo no mesmo sandbox do console, com recarga e simulação de pausa, controle, som, permissões e tamanhos de tela.
+- `ogv doctor`, `explain`, `bump`, `media` e `skills install`.
+- `ogv init --template canvas|platformer|puzzle|webgl|app`.
+- Kit de jogo em `@brnalemusic/ogv-sdk/kit` e no arquivo único `browser/ogv-kit.js`.
+- `@brnalemusic/ogv-sdk/testing`: roda a sessão real do console em Node, para testes automáticos.
+- `ogv test` aponta imports relativos, mídias por caminho relativo e formulários, que não funcionam dentro do console.
+
+### Alterado
+- Assinatura v2: pode ser feita antes do envio e continua válida se o canal mudar. As assinaturas v1 seguem aceitas.
+- Pacotes de até 50 MB são enviados em partes, com retomada. Servidores antigos continuam no envio único.
+- **Pode exigir mudanças:** `ogv init` não substitui mais arquivos existentes. Use `--force`.
+- **Pode exigir mudanças:** `ogv test` falha se um módulo da entrada importar outro arquivo por caminho relativo.
+- **Pode exigir mudanças:** `ogv release sign` sem identidade de release gera assinatura v2. O `keyId` é sempre `ogvkey_` mais o início do fingerprint, mesmo em chaves criadas com `--prefix`.
+- `.claude`, `.agents`, `.cursor`, `.github` e `.vscode` não entram no pacote.
+
 ## [1.1.4] — 2026-12-26
 
 ### Segurança

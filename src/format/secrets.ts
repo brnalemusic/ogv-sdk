@@ -10,7 +10,7 @@ const PRIVATE_KEY_PATTERNS: readonly RegExp[] = [
   // Bare Ed25519 PKCS#8 in Base64: fixed 16-byte prefix followed by the 32-byte seed.
   /MC4CAQAwBQYDK2VwBCIEI[A-Za-z0-9+/_-]{43}/,
 ];
-const CI_TOKEN_PATTERN = /ogv_ci_[a-f0-9]{48}/;
+const CI_TOKEN_PATTERN = /ogv_(?:ci|cli)_[a-f0-9]{48}/;
 
 const PKCS8_ED25519_PREFIX = [
   0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
@@ -49,7 +49,7 @@ export function scanFileSecrets(path: string, bytes: Uint8Array): OgvSecurityAle
       severity: 'critical',
       code: 'CI_TOKEN_EMBEDDED',
       path,
-      message: `"${path}" contém um token CI/CD do OGV. Remova o token e gere o pacote de novo. Se um pacote com este token já foi compartilhado, revogue o token.`,
+      message: `"${path}" contém um token de acesso do OGV. Remova o token e gere o pacote de novo. Se um pacote com este token já foi compartilhado, revogue o token.`,
     });
   }
   return alerts;

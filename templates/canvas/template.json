@@ -1,0 +1,1 @@
+{ "type": "game", "title": "Arcade: desvie e colete", "base": "_game", "permissions": ["storage"], "categories": ["arcade"] }

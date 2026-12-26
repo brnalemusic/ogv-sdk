@@ -1,0 +1,73 @@
+/** Stable API error codes: HTTP status and the action that resolves each one. */
+export interface OgvErrorDefinition {
+    status: number;
+    action: string;
+}
+export declare const OGV_ERRORS: {
+    readonly AUTH_REQUIRED: OgvErrorDefinition;
+    readonly TOKEN_INVALID: OgvErrorDefinition;
+    readonly TOKEN_EXPIRED: OgvErrorDefinition;
+    readonly TOKEN_REVOKED: OgvErrorDefinition;
+    readonly TOKEN_NOT_ALLOWED: OgvErrorDefinition;
+    readonly SCOPE_MISSING: OgvErrorDefinition;
+    readonly TOKEN_APP_MISMATCH: OgvErrorDefinition;
+    readonly ACCOUNT_REQUIRED: OgvErrorDefinition;
+    readonly FORBIDDEN: OgvErrorDefinition;
+    readonly FORBIDDEN_ROLE: OgvErrorDefinition;
+    readonly PRIVILEGE_ESCALATION_BLOCKED: OgvErrorDefinition;
+    readonly REAUTH_REQUIRED: OgvErrorDefinition;
+    readonly APP_ID_TAKEN: OgvErrorDefinition;
+    readonly APP_NOT_FOUND: OgvErrorDefinition;
+    readonly RELEASE_NOT_FOUND: OgvErrorDefinition;
+    readonly KEY_NOT_FOUND: OgvErrorDefinition;
+    readonly VAULT_NOT_FOUND: OgvErrorDefinition;
+    readonly INVALID_PUBLIC_KEY: OgvErrorDefinition;
+    readonly UNSUPPORTED_ALGORITHM: OgvErrorDefinition;
+    readonly PRIVATE_KEY_NOT_ALLOWED: OgvErrorDefinition;
+    readonly KEY_NOT_REGISTERED: OgvErrorDefinition;
+    readonly KEY_OWNER_MISMATCH: OgvErrorDefinition;
+    readonly KEY_ALREADY_REGISTERED: OgvErrorDefinition;
+    readonly KEY_REVOKED: OgvErrorDefinition;
+    readonly KEY_RETIRED: OgvErrorDefinition;
+    readonly KEY_MISMATCH: OgvErrorDefinition;
+    readonly KEY_FINGERPRINT_MISMATCH: OgvErrorDefinition;
+    readonly KEY_PROOF_REQUIRED: OgvErrorDefinition;
+    readonly KEY_PROOF_INVALID: OgvErrorDefinition;
+    readonly CHALLENGE_EXPIRED: OgvErrorDefinition;
+    readonly INVALID_VAULT_ENVELOPE: OgvErrorDefinition;
+    readonly SIGNATURE_REQUIRED: OgvErrorDefinition;
+    readonly INVALID_SIGNATURE: OgvErrorDefinition;
+    readonly MALFORMED_SIGNATURE: OgvErrorDefinition;
+    readonly CHANNEL_LOCKED_BY_SIGNATURE: OgvErrorDefinition;
+    readonly ARTIFACT_IMMUTABLE: OgvErrorDefinition;
+    readonly INVALID_PACKAGE: OgvErrorDefinition;
+    readonly SECURITY_BLOCK: OgvErrorDefinition;
+    readonly APP_ID_MISMATCH: OgvErrorDefinition;
+    readonly VERSION_MISMATCH: OgvErrorDefinition;
+    readonly DUPLICATE_VERSION: OgvErrorDefinition;
+    readonly VERSION_NOT_MONOTONIC: OgvErrorDefinition;
+    readonly INVALID_TRANSITION: OgvErrorDefinition;
+    readonly NO_OP_TRANSITION: OgvErrorDefinition;
+    readonly NOTE_REQUIRED: OgvErrorDefinition;
+    readonly TERMS_NOT_CONFIRMED: OgvErrorDefinition;
+    readonly WRITE_CONFLICT: OgvErrorDefinition;
+    readonly INVALID_REQUEST: OgvErrorDefinition;
+    readonly UPLOAD_TOO_LARGE: OgvErrorDefinition;
+    readonly UPLOAD_USE_PARTS: OgvErrorDefinition;
+    readonly UPLOAD_TICKET_INVALID: OgvErrorDefinition;
+    readonly UPLOAD_EXPIRED: OgvErrorDefinition;
+    readonly UPLOAD_PART_INVALID: OgvErrorDefinition;
+    readonly UPLOAD_INCOMPLETE: OgvErrorDefinition;
+    readonly UPLOAD_HASH_MISMATCH: OgvErrorDefinition;
+    readonly LOGIN_CODE_INVALID: OgvErrorDefinition;
+    readonly LOGIN_CODE_EXPIRED: OgvErrorDefinition;
+    readonly LOGIN_CODE_USED: OgvErrorDefinition;
+    readonly SERVICE_UNAVAILABLE: OgvErrorDefinition;
+};
+export type OgvErrorCode = keyof typeof OGV_ERRORS;
+export declare class OgvApiError extends Error {
+    readonly code: OgvErrorCode;
+    readonly details?: Record<string, unknown> | undefined;
+    constructor(code: OgvErrorCode, message: string, details?: Record<string, unknown> | undefined);
+}
+export declare function getOgvErrorDefinition(code: unknown): OgvErrorDefinition | null;

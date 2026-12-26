@@ -99,14 +99,20 @@ export interface OgvDeveloperKeyRecord {
     algorithm: 'Ed25519';
     publicKeySpkiBase64: string;
     fingerprint: string;
-    status: 'active' | 'revoked';
+    /** `retired` keys keep existing releases valid but cannot sign new ones. */
+    status: 'active' | 'retired' | 'revoked';
     createdAt: string;
+    retiredAt?: string | null;
+    /** When the encrypted account copy was last saved; empty when there is none. */
+    vaultSavedAt?: string | null;
     revokedAt?: string;
     revocationReason?: string;
     revokedByUid?: string;
 }
 export interface OgvDeveloperSignature {
     algorithm: 'Ed25519';
+    /** Absent on v1 signatures. v2 binds only what the developer controls. */
+    payloadVersion?: 1 | 2;
     keyId: string;
     keyFingerprint: string;
     publicKeySpkiBase64: string;
@@ -309,9 +315,11 @@ export interface OgvSignedDistributionMetadata {
     payloadSha256: string;
     signatureBase64: string;
 }
-export type OgvCiTokenScope = 'release:create' | 'release:validate' | 'release:submit' | 'release:status' | 'release:cancel' | 'release:promote' | 'release:rollout';
+export type OgvCiTokenScope = 'release:create' | 'release:validate' | 'release:submit' | 'release:status' | 'release:cancel' | 'release:promote' | 'release:rollout' | 'keys:read' | 'keys:write';
 export interface OgvCiTokenRecord {
     id: string;
+    /** Absent on CI tokens created before browser login existed. */
+    kind?: 'ci' | 'cli';
     ownerUid: string;
     appInternalId?: string | null;
     label: string;

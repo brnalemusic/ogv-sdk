@@ -25,6 +25,13 @@ export interface OgvReleaseSigningInput {
     manifestSha256: string;
     developerKeyId: string;
 }
+/** v2 can be signed offline: every field is known before the package is uploaded. */
+export interface OgvReleaseSigningInputV2 {
+    packageId: string;
+    version: string;
+    packageSha256: string;
+    manifestSha256: string;
+}
 export interface OgvAuthorityCountersignInput {
     appInternalId: string;
     packageId: string;
@@ -47,8 +54,8 @@ export declare function canonicalizeJson(value: unknown): string;
 export declare function sha256HexOfBytes(bytes: Uint8Array): Promise<string>;
 export declare function sha256HexOfString(text: string): Promise<string>;
 /**
- * SHA-256 of the normalized manifest's canonical JSON, independent of database
- * object key order. Arrays retain order; see canonicalizeJson for the contract.
+ * Hash the normalized manifest independently of map iteration order.
+ * All new developer and authority release signatures use this digest.
  */
 export declare function sha256CanonicalManifest(manifest: OgvManifestV1): Promise<string>;
 export declare function computeKeyFingerprint(publicKeySpkiBase64: string): Promise<string>;
@@ -74,6 +81,19 @@ export declare function buildReleaseSigningPayload(input: OgvReleaseSigningInput
     manifestSha256: string;
     developerKeyId: string;
 };
+export declare function buildReleaseSigningPayloadV2(input: OgvReleaseSigningInputV2, keyFingerprint: string): {
+    type: "ogv.release.signature.v2";
+    packageId: string;
+    version: string;
+    packageSha256: string;
+    manifestSha256: string;
+    keyFingerprint: string;
+};
+/** Channel, release number and app identity stay protected by the authority countersignature. */
+export declare function signReleaseArtifactV2(input: OgvReleaseSigningInputV2, privateKeyPkcs8Base64: string, meta: {
+    publicKeySpkiBase64: string;
+    signedByUid?: string;
+}): Promise<OgvDeveloperSignature>;
 export declare function signReleaseArtifact(input: OgvReleaseSigningInput, privateKeyPkcs8Base64: string, meta: {
     keyId: string;
     publicKeySpkiBase64: string;

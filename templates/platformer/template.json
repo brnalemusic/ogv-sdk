@@ -1,0 +1,1 @@
+{ "type": "game", "title": "Plataforma com fases em texto", "base": "_game", "permissions": ["storage"], "categories": ["platformer"] }

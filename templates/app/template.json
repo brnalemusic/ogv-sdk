@@ -1,0 +1,1 @@
+{ "type": "application", "title": "Aplicativo: lista de tarefas", "permissions": ["storage"], "categories": ["productivity"] }

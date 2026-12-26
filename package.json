@@ -1,6 +1,6 @@
 {
   "name": "@brnalemusic/ogv-sdk",
-  "version": "1.1.4",
+  "version": "2.0.0",
   "description": "Open Gaming Vespera (OGV) — SDK oficial estável, especificação .ogv e CLI global",
   "type": "module",
   "main": "./dist/index.js",
@@ -34,7 +34,28 @@
       "types": "./dist/rollout.d.ts",
       "import": "./dist/rollout.js"
     },
-    "./browser": "./browser/ogv-sdk.js"
+    "./kit": {
+      "types": "./dist/kit/index.d.ts",
+      "import": "./dist/kit/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
+    },
+    "./errors": {
+      "types": "./dist/error-catalog.d.ts",
+      "import": "./dist/error-catalog.js"
+    },
+    "./keys": {
+      "types": "./dist/signing-key.d.ts",
+      "import": "./dist/signing-key.js"
+    },
+    "./browser": "./browser/ogv-sdk.js",
+    "./browser/kit": "./browser/ogv-kit.js"
   },
   "bin": {
     "ogv": "./bin/ogv.mjs"
@@ -43,10 +64,13 @@
     "bin",
     "dist",
     "browser",
+    "dev",
+    "templates",
     "docs",
     "skills",
     "VERSION",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -79,7 +103,7 @@
   "license": "MIT",
   "scripts": {
     "version:sync": "node scripts/sync-version.mjs",
-    "build": "node scripts/sync-version.mjs && tsc -p tsconfig.json",
+    "build": "node scripts/sync-version.mjs && tsc -p tsconfig.json && node scripts/build-kit.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test tests/*.test.mjs",
     "pack:check": "npm pack --dry-run"

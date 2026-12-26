@@ -88,8 +88,8 @@ export async function sha256HexOfString(text) {
     return sha256HexOfBytes(new TextEncoder().encode(text));
 }
 /**
- * SHA-256 of the normalized manifest's canonical JSON, independent of database
- * object key order. Arrays retain order; see canonicalizeJson for the contract.
+ * Hash the normalized manifest independently of map iteration order.
+ * All new developer and authority release signatures use this digest.
  */
 export async function sha256CanonicalManifest(manifest) {
     return sha256HexOfString(canonicalizeJson(manifest));
@@ -199,6 +199,33 @@ export function buildReleaseSigningPayload(input) {
         developerKeyId: input.developerKeyId,
     };
 }
+export function buildReleaseSigningPayloadV2(input, keyFingerprint) {
+    return {
+        type: 'ogv.release.signature.v2',
+        packageId: input.packageId,
+        version: input.version,
+        packageSha256: input.packageSha256.toLowerCase(),
+        manifestSha256: input.manifestSha256.toLowerCase(),
+        keyFingerprint: keyFingerprint.toLowerCase(),
+    };
+}
+/** Channel, release number and app identity stay protected by the authority countersignature. */
+export async function signReleaseArtifactV2(input, privateKeyPkcs8Base64, meta) {
+    const keyFingerprint = await computeKeyFingerprint(meta.publicKeySpkiBase64);
+    const keyId = `ogvkey_${keyFingerprint.slice(0, 16)}`;
+    const { payloadSha256, signatureBase64 } = await signCanonicalPayload(buildReleaseSigningPayloadV2(input, keyFingerprint), privateKeyPkcs8Base64);
+    return {
+        algorithm: 'Ed25519',
+        payloadVersion: 2,
+        keyId,
+        keyFingerprint,
+        publicKeySpkiBase64: meta.publicKeySpkiBase64,
+        signedByUid: meta.signedByUid ?? keyId,
+        signedAt: new Date().toISOString(),
+        payloadSha256,
+        signatureBase64,
+    };
+}
 export async function signReleaseArtifact(input, privateKeyPkcs8Base64, meta) {
     const payload = buildReleaseSigningPayload({ ...input, developerKeyId: meta.keyId });
     const keyFingerprint = await computeKeyFingerprint(meta.publicKeySpkiBase64);
@@ -229,15 +256,21 @@ export async function verifyReleaseDeveloperSignature(input, signature, options)
             reason: `A chave de assinatura "${signature.keyId}" foi revogada.`,
         };
     }
+    let computedFingerprint;
+    try {
+        computedFingerprint = await computeKeyFingerprint(signature.publicKeySpkiBase64);
+    }
+    catch {
+        return { valid: false, code: 'INVALID_PUBLIC_KEY', reason: 'A chave pública da assinatura é inválida.' };
+    }
     if (options?.expectedPublicKeySpkiBase64 &&
-        signature.publicKeySpkiBase64.trim() !== options.expectedPublicKeySpkiBase64.trim()) {
+        computedFingerprint !== (await computeKeyFingerprint(options.expectedPublicKeySpkiBase64))) {
         return {
             valid: false,
             code: 'KEY_MISMATCH',
             reason: 'A chave pública apresentada não corresponde à chave autorizada do desenvolvedor.',
         };
     }
-    const computedFingerprint = await computeKeyFingerprint(signature.publicKeySpkiBase64);
     if (computedFingerprint.toLowerCase() !== signature.keyFingerprint.toLowerCase()) {
         return {
             valid: false,
@@ -245,7 +278,9 @@ export async function verifyReleaseDeveloperSignature(input, signature, options)
             reason: 'Fingerprint da chave pública diverge do declarado na assinatura.',
         };
     }
-    const payload = buildReleaseSigningPayload({ ...input, developerKeyId: signature.keyId });
+    const payload = signature.payloadVersion === 2
+        ? buildReleaseSigningPayloadV2(input, computedFingerprint)
+        : buildReleaseSigningPayload({ ...input, developerKeyId: signature.keyId });
     const verifyRes = await verifyCanonicalPayload(payload, signature.signatureBase64, signature.publicKeySpkiBase64, signature.payloadSha256);
     if (!verifyRes.valid) {
         return {

@@ -6,7 +6,13 @@ Requer Node.js 20+ e o [SDK público](https://github.com/brnalemusic/ogv-sdk). I
 
 | Comando | Entradas e resultado |
 | --- | --- |
-| `ogv init <dir>` | `--id`, `--name`, `--type game\|application`, `--developer`. Cria manifesto, HTML, JS, CSS e PNGs. Use diretório novo. |
+| `ogv init <dir>` | `--template canvas\|platformer\|puzzle\|webgl\|app`, `--id`, `--name`, `--type game\|application`, `--developer`. Sem `--template`, cria um projeto mínimo. Se algum arquivo já existe, nada é gravado; `--force` substitui. |
+| `ogv dev [dir]` | `--port <n>` (padrão 4321), `--no-open`. Abre o jogo no sandbox real do console e recarrega quando um arquivo muda. Simula pausa, controle, som, permissões, movimento reduzido, falta de rede e tamanhos de tela. Só responde neste computador. |
+| `ogv media check\|generate\|resize` | `check [dir]` confere ícone, capa e banner; `generate [dir]` cria artes provisórias; `resize <arte.png> [dir]` corta e redimensiona. `--slot icon\|cover\|banner`, `--force`. |
+| `ogv bump [dir] [alvo]` | Alvo: `patch` (padrão), `minor`, `major`, `alpha`, `beta`, `rc` ou uma versão exata. `--notes` muda as notas da versão. |
+| `ogv doctor [dir]` | Confere Node, CLI, servidor, relógio, conta, projeto e chave, e diz como corrigir. `--json`. |
+| `ogv explain [código]` | Causa e correção de um código de erro, sem internet. Sem código, lista todos. |
+| `ogv skills list\|install [dir]` | `--agent claude\|codex\|cursor\|all`, `--global`. Mantém arquivos que você alterou, a menos que use `--force`. |
 | `ogv validate <dir>` | Retorna diagnósticos da estrutura, manifesto, mídia e alertas de segurança. |
 | `ogv build <dir>` | `--out <pasta>`; padrão `.ogv-build/` dentro do projeto. Recria a pasta de saída; nunca aponte para a raiz do projeto ou para uma pasta com arquivos que deseja preservar. |
 | `ogv test <dir>` | Verificações estáticas e round-trip do pacote. Leia `PASS`, `WARN`, `FAIL`; não executa o jogo no navegador. |
@@ -35,11 +41,38 @@ Chaves privadas e tokens de CI no pacote geram `PRIVATE_KEY_EMBEDDED` ou `CI_TOK
 
 Opções desconhecidas ou sem o valor exigido encerram o comando com erro. Use `--opção=valor` se o valor começar com `--`.
 
-## Release Management
+## Conta, chaves e publicação
+
+O caminho normal, do zero à revisão:
+
+```bash
+ogv login
+ogv keys new --register
+ogv publish meu-jogo --notes "Primeira versão"
+```
+
+| Comando | Entradas e resultado |
+| --- | --- |
+| `ogv login` | Abre o navegador para você confirmar o acesso, válido por 30 dias. `--no-open` só mostra o link. |
+| `ogv logout`, `ogv whoami` | Apaga o acesso deste computador; mostra a conexão atual. Para encerrar o acesso no servidor, revogue-o no Developer Center. |
+| `ogv keys new` | `--label`, `--no-passphrase`, `--register`. A primeira chave vira a padrão. |
+| `ogv keys import <arquivo>` | JSON do OGV, PEM PKCS#8, JWK ou OpenSSH sem senha. Só Ed25519. |
+| `ogv keys list`, `use <chave> [--app <id>]` | Mostra as chaves daqui e da conta; escolhe a padrão, geral ou de um jogo. |
+| `ogv keys verify [chave]` | Confere o par e se a conta aceita a chave. |
+| `ogv keys register`, `push`, `pull` | Registra com prova de posse; guarda e recupera a cópia cifrada da conta. **Sem a senha, a cópia não pode ser recuperada.** |
+| `ogv keys rotate`, `retire`, `reactivate`, `revoke` | `rotate` cria outra chave e aposenta a atual. Aposentar mantém as releases antigas válidas. `revoke --reason <motivo>` é definitivo e invalida o que ela assinou. |
+| `ogv keys export <chave> --out <arquivo>` | Exporta sem senha; `--public` exporta só a parte pública. |
+| `ogv publish [dir]` | `--channel`, `--notes`, `--key`, `--out`, `--register`, `--replace`, `--submit --confirm-review-terms`, `--dry-run`, `--json`. Sem `--submit`, para no rascunho. `--dry-run` confere tudo e não envia. |
+
+A chave de assinatura é escolhida nesta ordem: `--key`, `OGV_SIGNING_KEY`, a chave do jogo, a chave padrão e, por fim, a única chave do computador. `OGV_HOME` muda a pasta `~/.ogv`. Sem terminal, a senha vem de `OGV_KEY_PASSPHRASE`.
+
+## Etapas separadas da release
+
+`ogv publish` cobre o uso normal. Use estes comandos em pipelines ou quando precisar de uma etapa só.
 
 | Comando | Campos principais |
 | --- | --- |
-| `ogv release keygen` | `--out <chave.json>`; sem `--out`, salva em `~/.ogv/keys/<keyId>.json`. `--prefix` e `--public-out <publica.json>` opcionais. Não sobrescreve arquivos. Proteja o arquivo privado. |
+| `ogv release keygen` | `--out <chave.json>`; sem `--out`, salva em `~/.ogv/keys/<keyId>.json`. `--public-out <publica.json>` opcional; `--prefix` muda só o nome no arquivo: assinatura e conta usam sempre `ogvkey_<fingerprint>`. Não sobrescreve arquivos. Proteja o arquivo privado. |
 | `ogv release validate <dir-ou-ogv>` | `--base <anterior.ogv>` para diff/precedência, `--runtime <versão>`, `--json`. |
 | `ogv release create <dir-ou-ogv>` | `--local` cria `.release.json`; `--upload` envia a quarentena. Aceita `--app`, `--channel`, `--notes`, `--signature`, `--key <chave.json>` ou `--sign` (com `OGV_SIGNING_KEY`; upload assinado), `--out` (para entrada diretório), `--idempotency-key`, `--json`. Com token presente, envie `--local` para evitar upload implícito. |
 | `ogv release sign <arquivo.ogv>` | `--key <chave.json>` ou `OGV_SIGNING_KEY`. Informe `--app-internal-id`, `--release-number`, `--channel`, `--uid` para a release real. `--out` muda o arquivo `.sig.json`. Com `--upload`, informe `--app` e `--version-id`: o CLI consulta metadados reais e verifica o SHA-256 antes de anexar. Os parâmetros explícitos de identidade/canal, se fornecidos, devem corresponder ao servidor. |

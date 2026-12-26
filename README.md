@@ -2,9 +2,9 @@
   <img src="site/ogv-logo.svg" alt="Open Gaming Vespera" width="56" height="56" />
 </p>
 
-# OGV SDK — <!-- VERSION:START -->v1.1.4<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v2.0.0<!-- VERSION:END -->
 
-> **SDK estável (linha 1.x).** O console Open Gaming Vespera permanece em beta. A versão do SDK/CLI não é a versão do Runtime do console, nem a versão do formato de manifesto.
+> **SDK estável (linha 2.x).** O console Open Gaming Vespera permanece em beta. A versão do SDK/CLI não é a versão do Runtime do console, nem a versão do formato de manifesto.
 
 SDK oficial em TypeScript/JavaScript, especificação do formato `.ogv` e CLI global (`ogv`) para criar, validar, compilar, testar e empacotar jogos e aplicativos do **Open Gaming Vespera**.
 
@@ -41,7 +41,13 @@ npm install -g @brnalemusic/ogv-sdk
 
 | Comando | Descrição |
 |---------|-----------|
-| `ogv init <dir> [--id <id>] [--name <nome>] [--type game\|application] [--developer <nome>]` | Cria a estrutura inicial de um projeto OGV (`manifest.json`, HTML, assets). |
+| `ogv init <dir> [--template canvas\|platformer\|puzzle\|webgl\|app] [--name <nome>]` | Cria um projeto; os modelos são jogos completos. |
+| `ogv dev [dir]` | Abre o jogo no sandbox real do console, com recarga e simulação do jogador. |
+| `ogv login` · `logout` · `whoami` | Conecta este computador à sua conta pelo navegador. |
+| `ogv keys <new\|import\|list\|register\|...>` | Gerencia as chaves de assinatura Ed25519. |
+| `ogv publish [dir] [--channel ...] [--dry-run] [--submit --confirm-review-terms]` | Testa, empacota, assina, envia e confere em um só comando. |
+| `ogv doctor [dir]` · `ogv explain <código>` | Encontra problemas e explica códigos de erro. |
+| `ogv bump` · `ogv media` · `ogv skills install` | Versão, artes da loja e skills para agentes. |
 | `ogv validate <dir>` | Valida o manifesto v1, caminhos seguros, permissões e alertas de segurança. |
 | `ogv build <dir> [--out <pasta>]` | Executa o build validado do projeto para `.ogv-build/` (ou `--out`). |
 | `ogv test <dir>` | Roda checks de manifesto, imagens PNG obrigatórias (`1:1`, `16:9`, `21:9`), build, referências locais/externas, scan contra `eval()`/`new Function()`, `OGV.lifecycle.ready()` e round-trip `.ogv`. |
