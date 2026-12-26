@@ -2,59 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { buildProject, createProjectTemplate, inspectOgvPackage, packProject, validateProjectFiles, } from '../format/packager.js';
 import { OGV_CLI_VERSION, OGV_DOCS_URL, OGV_REPO, OGV_SITE_URL } from '../version.js';
+import { OGV_EMBEDDED_SECRET_CODES } from '../format/secrets.js';
+import { CliUsageError, parseArgs } from './args.js';
+import { readProjectFiles } from './project-files.js';
 import { runReleaseCommand } from './release.js';
 import { testProjectFiles } from './tester.js';
 import { checkForUpdates, performSelfUpdate } from './updater.js';
-function parseArgs(argv) {
-    const positionals = [];
-    const flags = {};
-    for (let i = 0; i < argv.length; i += 1) {
-        const token = argv[i];
-        if (token.startsWith('--')) {
-            const body = token.slice(2);
-            const eqIdx = body.indexOf('=');
-            if (eqIdx > 0) {
-                flags[body.slice(0, eqIdx)] = body.slice(eqIdx + 1);
-                continue;
-            }
-            const next = argv[i + 1];
-            if (next && !next.startsWith('--')) {
-                flags[body] = next;
-                i += 1;
-            }
-            else {
-                flags[body] = true;
-            }
-        }
-        else if (token.startsWith('-') && token.length === 2) {
-            flags[token.slice(1)] = true;
-        }
-        else {
-            positionals.push(token);
-        }
-    }
-    return { positionals, flags };
-}
-async function readDirRecursive(rootDir, currentDir = rootDir, map = new Map()) {
-    const entries = await fs.readdir(currentDir, { withFileTypes: true });
-    for (const entry of entries) {
-        if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '.ogv-build') {
-            continue;
-        }
-        const full = path.join(currentDir, entry.name);
-        if (entry.isDirectory()) {
-            await readDirRecursive(rootDir, full, map);
-        }
-        else if (entry.isFile()) {
-            if (entry.name.endsWith('.ogv'))
-                continue;
-            const rel = path.relative(rootDir, full).split(path.sep).join('/');
-            const buf = await fs.readFile(full);
-            map.set(rel, new Uint8Array(buf));
-        }
-    }
-    return map;
-}
 function printUsage() {
     console.log(`OGV SDK CLI (${OGV_CLI_VERSION}) — Open Gaming Vespera
 
@@ -91,8 +44,18 @@ async function maybeNotifyUpdate() {
 }
 export async function runCli(argv) {
     const [command, ...rest] = argv;
-    const { positionals, flags } = parseArgs(rest);
-    if (!command || command === 'help' || command === '--help' || command === '-h') {
+    let positionals;
+    let flags;
+    try {
+        ({ positionals, flags } = parseArgs(rest));
+    }
+    catch (err) {
+        if (!(err instanceof CliUsageError))
+            throw err;
+        console.error(`[ogv] ${err.message} Consulte "ogv help" ou "ogv release help".`);
+        return 1;
+    }
+    if (!command || command === 'help' || command === '--help' || command === '-h' || (flags.help && command !== 'release')) {
         printUsage();
         return 0;
     }
@@ -139,7 +102,7 @@ export async function runCli(argv) {
     }
     if (command === 'validate') {
         const dir = path.resolve(positionals[0] || '.');
-        const files = await readDirRecursive(dir);
+        const files = await readProjectFiles(dir);
         const res = validateProjectFiles(files);
         for (const w of res.warnings) {
             console.warn(`[AVISO] ${w.code}: ${w.message}`);
@@ -160,7 +123,7 @@ export async function runCli(argv) {
     if (command === 'build') {
         const dir = path.resolve(positionals[0] || '.');
         const outDir = path.resolve(typeof flags.out === 'string' ? flags.out : path.join(dir, '.ogv-build'));
-        const files = await readDirRecursive(dir);
+        const files = await readProjectFiles(dir);
         const res = await buildProject(files);
         for (const d of res.diagnostics) {
             const fn = d.severity === 'error' ? console.error : console.warn;
@@ -180,7 +143,7 @@ export async function runCli(argv) {
     }
     if (command === 'test') {
         const dir = path.resolve(positionals[0] || '.');
-        const files = await readDirRecursive(dir);
+        const files = await readProjectFiles(dir);
         const res = await testProjectFiles(files);
         for (const c of res.checks) {
             const tag = c.status === 'pass' ? 'PASS' : c.status === 'warn' ? 'WARN' : 'FAIL';
@@ -198,7 +161,7 @@ export async function runCli(argv) {
     }
     if (command === 'pack') {
         const dir = path.resolve(positionals[0] || '.');
-        const files = await readDirRecursive(dir);
+        const files = await readProjectFiles(dir);
         const res = await packProject(files);
         for (const d of res.diagnostics) {
             const fn = d.severity === 'error' ? console.error : console.warn;
@@ -233,6 +196,9 @@ export async function runCli(argv) {
         const buf = await fs.readFile(resolved);
         const report = await inspectOgvPackage(new Uint8Array(buf));
         console.log(JSON.stringify(report, null, 2));
+        if (report.errors.some((e) => OGV_EMBEDDED_SECRET_CODES.includes(e.code))) {
+            console.error('[ogv inspect] ATENÇÃO: o pacote contém uma credencial. Não o distribua; se já foi enviado ou compartilhado, revogue a credencial no Developer Center.');
+        }
         if (!report.valid)
             return 1;
         await maybeNotifyUpdate();

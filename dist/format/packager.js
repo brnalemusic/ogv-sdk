@@ -1,6 +1,7 @@
 import { OGV_DISALLOWED_EXTENSIONS, OGV_MANIFEST_SCHEMA_VERSION, OGV_RUNTIME_VERSION, OGV_SAFE_MIME_TYPES, OGV_SDK_VERSION, } from '../constants.js';
 import { checkRuntimeCompatibility, validateOgvManifest } from './manifest.js';
 import { createProceduralOgvPng, validateOgvMediaPng } from './media.js';
+import { scanFileSecrets } from './secrets.js';
 import { computeSha256Hex, crc32, createZipArchive, extractZipArchive, normalizeArchivePath, } from './zip.js';
 export function getMimeTypeForPath(path) {
     const lower = path.toLowerCase();
@@ -136,7 +137,7 @@ export function validateProjectFiles(inputFiles) {
             continue;
         }
         normalizedFiles.set(norm.path, bytes);
-        const alerts = scanFileSecurity(norm.path, bytes);
+        const alerts = [...scanFileSecurity(norm.path, bytes), ...scanFileSecrets(norm.path, bytes)];
         for (const alert of alerts) {
             securityAlerts.push(alert);
             if (alert.severity === 'critical') {
@@ -584,10 +585,12 @@ button:hover { background: #dbeafe; }
 Projeto OGV criado via \`ogv init\`.
 
 ## Comandos
-- \`npm run ogv -- validate .\`
-- \`npm run ogv -- build .\`
-- \`npm run ogv -- pack . --out dist/${safeId}.ogv\`
-- \`npm run ogv -- inspect dist/${safeId}.ogv\`
+- \`ogv validate .\`
+- \`ogv test .\`
+- \`ogv pack . --out dist/${safeId}.ogv\`
+- \`ogv inspect dist/${safeId}.ogv\`
+
+Guarde chaves de assinatura fora desta pasta. Use \`.ogvignore\` para excluir arquivos do pacote.
 `;
     return {
         'manifest.json': JSON.stringify(manifest, null, 2),

@@ -1,5 +1,5 @@
 /**
- * OGV Public SDK Browser Helper (1.1.3)
+ * OGV Public SDK Browser Helper (1.1.4)
  *
  * Inside the OGV Runtime, `window.OGV` is injected automatically by the
  * sandbox bootstrap with an authenticated MessageChannel RPC connection.
@@ -14,7 +14,7 @@
     return;
   }
 
-  /* @ogv-version */ var VERSION = '1.1.3';
+  /* @ogv-version */ var VERSION = '1.1.4';
   var memStorage = new Map();
   var memSaves = new Map();
   var memBackups = new Map();

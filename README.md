@@ -2,7 +2,7 @@
   <img src="site/ogv-logo.svg" alt="Open Gaming Vespera" width="56" height="56" />
 </p>
 
-# OGV SDK — <!-- VERSION:START -->v1.1.3<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v1.1.4<!-- VERSION:END -->
 
 > **SDK estável (linha 1.x).** O console Open Gaming Vespera permanece em beta. A versão do SDK/CLI não é a versão do Runtime do console, nem a versão do formato de manifesto.
 
@@ -47,7 +47,7 @@ npm install -g @brnalemusic/ogv-sdk
 | `ogv test <dir>` | Roda checks de manifesto, imagens PNG obrigatórias (`1:1`, `16:9`, `21:9`), build, referências locais/externas, scan contra `eval()`/`new Function()`, `OGV.lifecycle.ready()` e round-trip `.ogv`. |
 | `ogv pack <dir> [--out <arquivo.ogv>]` | Empacota em `.ogv` (ZIP determinístico) e retorna SHA-256 e tamanhos. |
 | `ogv inspect <arquivo.ogv>` | Inspeciona um pacote `.ogv` (manifesto, entradas, CRC-32, SHA-256, compatibilidade e alertas). |
-| `ogv release keygen [--out <chave.json>]` | Gera par de chaves Ed25519 sem sobrescrever arquivos; `--public-out publica.json` exporta somente a parte pública. |
+| `ogv release keygen [--out <chave.json>]` | Gera par de chaves Ed25519 em `~/.ogv/keys` (ou `--out`), sem sobrescrever arquivos; `--public-out publica.json` exporta somente a parte pública. |
 | `ogv release create <dir\|.ogv> [--upload] [--channel ...] [--key <chave.json>]` | Prepara uma release local ou envia para quarentena; com `--key` ou `--sign`, confirma a assinatura Ed25519 usando os metadados do servidor. |
 | `ogv release validate <dir\|.ogv> [--base <anterior.ogv>]` | Valida SemVer 2.0.0, compatibilidade, segurança e gera diff diferencial contra a versão anterior. |
 | `ogv release sign <arquivo.ogv> --key <chave.json> [--upload]` | Assina o artefato com Ed25519 e opcionalmente anexa a assinatura à release no portal. |

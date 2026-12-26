@@ -28,7 +28,7 @@ const UNSAFE_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
 
 const EXTERNAL_REF_RE = /\b(?:src|href)\s*=\s*["']((?:https?:)?\/\/[^"']+)["']/gi;
 const LOCAL_REF_RE = /\b(?:src|href)\s*=\s*["']([^"'#?:]+)["']/gi;
-const OGV_SDK_READY_RE = /\bOGV\.lifecycle\.ready\s*\(/;
+const OGV_SDK_READY_RE = /\blifecycle\s*(?:\?\.|\.)\s*ready\s*(?:\?\.\s*)?\(/;
 
 function normalizeLocalRef(entryPath: string, rawRef: string): string | null {
   const ref = rawRef.split('?')[0].split('#')[0].trim();

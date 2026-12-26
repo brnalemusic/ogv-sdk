@@ -16,18 +16,35 @@ Requer Node.js 20+ e o [SDK público](https://github.com/brnalemusic/ogv-sdk). I
 | `ogv update` | `--check` apenas consulta; `--force` força instalação. Em CI, fixe uma versão em vez de atualizar o executável durante o job. |
 | `ogv help`, `ogv release help` | Ajuda instalada, com as flags daquela versão. |
 
-O leitor de diretórios pula `node_modules`, `.git`, `.ogv-build` e arquivos `.ogv`. Ele não é um coletor de dependências nem aplica a política do seu `.gitignore`. Mantenha segredos, `.env`, assinaturas, mapas de código e relatórios de CI fora da pasta final, a menos que sejam arquivos públicos intencionais do título.
+### O que entra no pacote
+
+Todos os comandos leem o projeto com as mesmas regras. Ficam sempre de fora: `node_modules`, `.git`, `.ogv-build`, `.env` e `.env.*`, `.DS_Store`, `Thumbs.db`, arquivos `.ogv` e os `.ogv.release.json` e `.ogv.sig.json` gerados pela CLI. O `.gitignore` não é usado.
+
+Para excluir outros arquivos, crie um `.ogvignore` na raiz do projeto. Ele aceita comentários com `#`, `*`, `**`, `?`, `/` no início ou no fim e `!` para manter um arquivo:
+
+```text
+*.psd
+/rascunhos/
+docs/**/*.md
+!docs/LEIA.md
+```
+
+Chaves privadas e tokens de CI no pacote geram `PRIVATE_KEY_EMBEDDED` ou `CI_TOKEN_EMBEDDED` e interrompem `validate`, `build`, `test`, `pack` e `release create`. `ogv inspect` também acusa pacotes antigos. Mova a chave para fora do projeto; se o pacote já foi enviado ou compartilhado, revogue a chave.
+
+### Opções
+
+Opções desconhecidas ou sem o valor exigido encerram o comando com erro. Use `--opção=valor` se o valor começar com `--`.
 
 ## Release Management
 
 | Comando | Campos principais |
 | --- | --- |
-| `ogv release keygen` | `--out <chave.json>`; `--prefix` e `--public-out <publica.json>` opcionais. Não sobrescreve arquivos. Proteja o arquivo privado. |
+| `ogv release keygen` | `--out <chave.json>`; sem `--out`, salva em `~/.ogv/keys/<keyId>.json`. `--prefix` e `--public-out <publica.json>` opcionais. Não sobrescreve arquivos. Proteja o arquivo privado. |
 | `ogv release validate <dir-ou-ogv>` | `--base <anterior.ogv>` para diff/precedência, `--runtime <versão>`, `--json`. |
 | `ogv release create <dir-ou-ogv>` | `--local` cria `.release.json`; `--upload` envia a quarentena. Aceita `--app`, `--channel`, `--notes`, `--signature`, `--key <chave.json>` ou `--sign` (com `OGV_SIGNING_KEY`; upload assinado), `--out` (para entrada diretório), `--idempotency-key`, `--json`. Com token presente, envie `--local` para evitar upload implícito. |
 | `ogv release sign <arquivo.ogv>` | `--key <chave.json>` ou `OGV_SIGNING_KEY`. Informe `--app-internal-id`, `--release-number`, `--channel`, `--uid` para a release real. `--out` muda o arquivo `.sig.json`. Com `--upload`, informe `--app` e `--version-id`: o CLI consulta metadados reais e verifica o SHA-256 antes de anexar. Os parâmetros explícitos de identidade/canal, se fornecidos, devem corresponder ao servidor. |
 | `ogv release verify <arquivo.ogv>` | `--app`, `--version-id` e token com `release:status`; `--fingerprint <sha256>` confere a chave esperada. Falha se pacote, identidade ou assinatura divergem. Não consulta revogação da chave. |
-| `ogv release submit` | `--app`, `--version-id`, `--confirm-review-terms`; `--channel`, `--rollout`, `--critical-justification`, `--idempotency-key`, `--json` opcionais. Use o mesmo canal do rascunho assinado. |
+| `ogv release submit` | `--app`, `--version-id`, `--confirm-review-terms`; `--channel`, `--rollout`, `--critical-justification`, `--idempotency-key`, `--json` opcionais. Sem `--channel`, mantém o canal do rascunho. Mudar o canal de um rascunho assinado invalida a assinatura. |
 | `ogv release status` | `--app`, `--version-id` opcional. Exibe JSON. |
 | `ogv release history` | `--app`, `--limit`, `--json`; histórico em ordem SemVer. |
 | `ogv release cancel` | `--app`, `--version-id`, `--reason` opcional; sujeita ao estado do rascunho/submissão. |

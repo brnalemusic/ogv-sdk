@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {
   OGV_RELEASE_CHANNELS,
@@ -22,6 +23,7 @@ import {
   verifyCanonicalPayload,
   verifyReleaseDeveloperSignature,
 } from '../trust.js';
+import { readProjectFiles } from './project-files.js';
 import type {
   OgvDeveloperSignature,
   OgvReleaseChannel,
@@ -74,29 +76,6 @@ function outputJson(payload: unknown): void {
   console.log(JSON.stringify(payload, null, 2));
 }
 
-async function readDirRecursive(
-  rootDir: string,
-  currentDir = rootDir,
-  map = new Map<string, Uint8Array>()
-): Promise<Map<string, Uint8Array>> {
-  const entries = await fs.readdir(currentDir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '.ogv-build') {
-      continue;
-    }
-    const full = path.join(currentDir, entry.name);
-    if (entry.isDirectory()) {
-      await readDirRecursive(rootDir, full, map);
-    } else if (entry.isFile()) {
-      if (entry.name.endsWith('.ogv')) continue;
-      const rel = path.relative(rootDir, full).split(path.sep).join('/');
-      const buf = await fs.readFile(full);
-      map.set(rel, new Uint8Array(buf));
-    }
-  }
-  return map;
-}
-
 async function loadPackageBytes(targetPath: string, outPathOverride?: string): Promise<{
   ok: boolean;
   bytes?: Uint8Array;
@@ -112,7 +91,7 @@ async function loadPackageBytes(targetPath: string, outPathOverride?: string): P
   }
 
   if (stat.isDirectory()) {
-    const files = await readDirRecursive(resolved);
+    const files = await readProjectFiles(resolved);
     const packed = await packProject(files);
     if (!packed.ok || !packed.ogvBytes || !packed.manifest) {
       const diag = packed.diagnostics.map((d) => `${d.file} (${d.code}): ${d.message}`).join('; ');
@@ -368,6 +347,8 @@ Variáveis de ambiente:
   OGV_TOKEN         Token CI/CD com escopo restrito (release:create, release:submit, etc.)
   OGV_SIGNING_KEY   Conteúdo JSON da chave Ed25519 (alternativa a --key)
 
+keygen sem --out salva a chave em ~/.ogv/keys. submit sem --channel mantém o canal da release.
+
 Nota: tokens de automação não podem ignorar revisão administrativa, contrassinatura oficial ou políticas de segurança.`);
 }
 
@@ -389,7 +370,7 @@ export async function runReleaseCommand(
   if (subcommand === 'keygen') {
     const prefix = getStringFlag(flags, 'prefix') ?? 'ogvkey';
     const pair = await generateEd25519KeyPair(prefix);
-    const outFile = path.resolve(getStringFlag(flags, 'out') ?? `${pair.keyId}.json`);
+    const outFile = path.resolve(getStringFlag(flags, 'out') ?? path.join(os.homedir(), '.ogv', 'keys', `${pair.keyId}.json`));
     await fs.mkdir(path.dirname(outFile), { recursive: true });
     await fs.writeFile(
       outFile,
@@ -417,7 +398,7 @@ export async function runReleaseCommand(
       console.log(`  keyId:       ${pair.keyId}`);
       console.log(`  fingerprint: ${pair.fingerprint}`);
       console.log(`  publicKey:   ${pair.publicKeySpkiBase64}`);
-      console.log('  (A chave privada foi gravada apenas no arquivo acima; nunca faça commit dela.)');
+      console.log('  (A chave privada foi gravada apenas no arquivo acima; nunca faça commit dela nem a guarde na pasta do jogo.)');
     }
     return 0;
   }
@@ -821,8 +802,10 @@ export async function runReleaseCommand(
       );
       return 1;
     }
-    const channel = parseChannel(getStringFlag(flags, 'channel'), 'stable');
-    if (!channel) {
+    // Omit an unspecified channel: sending a default would move a signed beta release to stable.
+    const channelFlag = getStringFlag(flags, 'channel');
+    const channel = channelFlag ? parseChannel(channelFlag) : undefined;
+    if (channel === null) {
       console.error(`Erro: canal inválido. Use: ${OGV_RELEASE_CHANNELS.join(', ')}.`);
       return 1;
     }
@@ -848,7 +831,7 @@ export async function runReleaseCommand(
       body: JSON.stringify({
         appId,
         versionId,
-        channel,
+        ...(channel ? { channel } : {}),
         confirmedReviewTerms: true,
         ...(initialRolloutPercentage ? { initialRolloutPercentage } : {}),
         ...(criticalJustification ? { requestCriticalSecurity: { justification: criticalJustification } } : {}),

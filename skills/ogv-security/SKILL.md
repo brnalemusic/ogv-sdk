@@ -14,6 +14,8 @@ Manter o título funcional dentro do sandbox e a distribuição vinculada ao art
    Verifique a assinatura com `ogv release verify <arquivo.ogv> --app <appId> --version-id <versionId> --fingerprint <sha256-confiável> --json` sem a chave privada. Um resultado válido confirma integridade e chave esperada, não aprovação ou revogação da chave. Não confie apenas no fingerprint informado pelo próprio artefato.
 4. Não reduza o isolamento para corrigir integração. No teste real, verifique comportamento previsto dentro da política.
 
+Guarde chaves e tokens fora da pasta do projeto. `PRIVATE_KEY_EMBEDDED` e `CI_TOKEN_EMBEDDED` bloqueiam o pacote: mova a credencial, sem contornar a verificação, e avise o usuário para revogá-la se o pacote já saiu da máquina. Exclua arquivos de trabalho com `.ogvignore`.
+
 ## Critérios de validação
 
 Artefato e referências locais validados; alertas críticos resolvidos, negação de permissões tratada e cadeia de revisão preservada.

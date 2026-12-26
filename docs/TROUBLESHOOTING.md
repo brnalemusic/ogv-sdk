@@ -16,6 +16,8 @@ Antes de corrigir, registre `appId`, `version`, SHA-256, versão da CLI e Runtim
 | Save não persiste | ID do título, conta/perfil do navegador e cota; confirme o retorno assíncrono da escrita. | Grave durante o uso; preserve o ID; não dependa de fechamento ou do modo standalone. |
 | Migração falhou | Idade do save, resultado `rolledBack`, backups e passos faltantes. | Corrija o caminho da migração com cópia dos dados. Evite escrever por cima antes da recuperação. |
 | `APP_ID_MISMATCH`, `DUPLICATE_VERSION`, `VERSION_NOT_MONOTONIC` | Registro de destino e versão ativa no canal. | Preserve o ID e incremente a versão do manifesto quando necessário. |
+| `PRIVATE_KEY_EMBEDDED` ou `CI_TOKEN_EMBEDDED` | Arquivo indicado na mensagem. | Mova a credencial para fora do projeto e empacote de novo. Se o pacote já foi enviado ou compartilhado, revogue a credencial. |
+| `UV_HANDLE_CLOSING` no Windows após assinar ou enviar | `ogv version`; afeta versões até a 1.1.3. | Execute `ogv update`. A operação pode ter sido concluída: confira com `ogv release verify` antes de repetir. |
 | Chave/assinatura não aceita | `keyId`, status da chave, `internalId`, `releaseNumber`, canal e SHA-256. | Use dados do rascunho e do registro da chave; assine o `.ogv` intacto. |
 | 401/403 com CI | Expiração, escopo, vínculo com app e papel da conta. | Verifique autorização da operação, regenere credencial quando necessário e trate escopo como parte do contrato. |
 | Submissão não aparece na Loja | Rascunho, fila, aprovação, canal e publicação. | Confirme que submeteu os termos, verifique a nota de revisão e o ponteiro ativo. |

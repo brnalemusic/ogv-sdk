@@ -2,6 +2,26 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [1.1.4] — 2026-12-26
+
+### Segurança
+- Chaves privadas e tokens de CI dentro do projeto bloqueiam `validate`, `build`, `test`, `pack` e `release create`. Antes, uma chave criada na pasta do jogo podia ser incluída no `.ogv`. **Se você executou `ogv release keygen` dentro de um projeto, confira seus pacotes com `ogv inspect` e revogue a chave se ela aparecer.**
+- `ogv release keygen` sem `--out` salva a chave em `~/.ogv/keys`, e não mais na pasta atual.
+
+### Corrigido
+- No Windows, a CLI podia encerrar com `UV_HANDLE_CLOSING` depois de concluir uma operação remota, como `release sign --upload`.
+- `release submit` sem `--channel` mantém o canal do rascunho. Antes, enviava `stable` e invalidava a assinatura de releases beta e alpha.
+- Arquivos `.ogv.release.json`, `.ogv.sig.json` e `.env` não entram mais no pacote; repetir `release create` gera o mesmo SHA-256.
+- Opções como `--local` e `--upload` não consomem mais o argumento seguinte.
+- `ogv test` reconhece `lifecycle.ready()` no template e com encadeamento opcional; o README do template usa os comandos da CLI pública.
+
+### Adicionado
+- `.ogvignore` para excluir arquivos do pacote.
+
+### Alterado
+- Opções desconhecidas ou sem valor agora geram erro, com sugestão, em vez de serem ignoradas.
+- `ogv <comando> --help` mostra a ajuda sem executar o comando.
+
 ## [1.1.3] — 2026-12-22
 
 ### Corrigido

@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { OGV_RELEASE_CHANNELS, OGV_REVIEW_ESTIMATED_BUSINESS_DAYS, OGV_ROLLOUT_PERCENTAGES, OGV_RUNTIME_VERSION, } from '../constants.js';
 import { compareOgvPackages } from '../diff.js';
@@ -8,6 +9,7 @@ import { extractZipArchive } from '../format/zip.js';
 import { isValidRolloutPercentage } from '../rollout.js';
 import { assertVersionStrictlyGreater, isValidSemver } from '../semver.js';
 import { canonicalizeJson, generateEd25519KeyPair, sha256HexOfString, sha256CanonicalManifest, signCanonicalPayload, signReleaseArtifact, verifyCanonicalPayload, verifyReleaseDeveloperSignature, } from '../trust.js';
+import { readProjectFiles } from './project-files.js';
 const DEFAULT_SERVER_URL = 'https://chatvespera.vercel.app';
 const REQUEST_TIMEOUT_MS = 30_000;
 function getStringFlag(flags, key) {
@@ -33,26 +35,6 @@ function parseChannel(raw, fallback = 'stable') {
 function outputJson(payload) {
     console.log(JSON.stringify(payload, null, 2));
 }
-async function readDirRecursive(rootDir, currentDir = rootDir, map = new Map()) {
-    const entries = await fs.readdir(currentDir, { withFileTypes: true });
-    for (const entry of entries) {
-        if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '.ogv-build') {
-            continue;
-        }
-        const full = path.join(currentDir, entry.name);
-        if (entry.isDirectory()) {
-            await readDirRecursive(rootDir, full, map);
-        }
-        else if (entry.isFile()) {
-            if (entry.name.endsWith('.ogv'))
-                continue;
-            const rel = path.relative(rootDir, full).split(path.sep).join('/');
-            const buf = await fs.readFile(full);
-            map.set(rel, new Uint8Array(buf));
-        }
-    }
-    return map;
-}
 async function loadPackageBytes(targetPath, outPathOverride) {
     const resolved = path.resolve(targetPath);
     let stat;
@@ -63,7 +45,7 @@ async function loadPackageBytes(targetPath, outPathOverride) {
         return { ok: false, error: `Caminho não encontrado: ${resolved}` };
     }
     if (stat.isDirectory()) {
-        const files = await readDirRecursive(resolved);
+        const files = await readProjectFiles(resolved);
         const packed = await packProject(files);
         if (!packed.ok || !packed.ogvBytes || !packed.manifest) {
             const diag = packed.diagnostics.map((d) => `${d.file} (${d.code}): ${d.message}`).join('; ');
@@ -285,6 +267,8 @@ Variáveis de ambiente:
   OGV_TOKEN         Token CI/CD com escopo restrito (release:create, release:submit, etc.)
   OGV_SIGNING_KEY   Conteúdo JSON da chave Ed25519 (alternativa a --key)
 
+keygen sem --out salva a chave em ~/.ogv/keys. submit sem --channel mantém o canal da release.
+
 Nota: tokens de automação não podem ignorar revisão administrativa, contrassinatura oficial ou políticas de segurança.`);
 }
 export async function runReleaseCommand(positionals, flags) {
@@ -300,7 +284,7 @@ export async function runReleaseCommand(positionals, flags) {
     if (subcommand === 'keygen') {
         const prefix = getStringFlag(flags, 'prefix') ?? 'ogvkey';
         const pair = await generateEd25519KeyPair(prefix);
-        const outFile = path.resolve(getStringFlag(flags, 'out') ?? `${pair.keyId}.json`);
+        const outFile = path.resolve(getStringFlag(flags, 'out') ?? path.join(os.homedir(), '.ogv', 'keys', `${pair.keyId}.json`));
         await fs.mkdir(path.dirname(outFile), { recursive: true });
         await fs.writeFile(outFile, `${JSON.stringify(pair, null, 2)}\n`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
         const publicPath = getStringFlag(flags, 'public-out');
@@ -325,7 +309,7 @@ export async function runReleaseCommand(positionals, flags) {
             console.log(`  keyId:       ${pair.keyId}`);
             console.log(`  fingerprint: ${pair.fingerprint}`);
             console.log(`  publicKey:   ${pair.publicKeySpkiBase64}`);
-            console.log('  (A chave privada foi gravada apenas no arquivo acima; nunca faça commit dela.)');
+            console.log('  (A chave privada foi gravada apenas no arquivo acima; nunca faça commit dela nem a guarde na pasta do jogo.)');
         }
         return 0;
     }
@@ -726,8 +710,10 @@ export async function runReleaseCommand(positionals, flags) {
             console.error(`Erro: adicione --confirm-review-terms para confirmar ciência da revisão administrativa (~${OGV_REVIEW_ESTIMATED_BUSINESS_DAYS} dias úteis estimados; sem aprovação automática).`);
             return 1;
         }
-        const channel = parseChannel(getStringFlag(flags, 'channel'), 'stable');
-        if (!channel) {
+        // Omit an unspecified channel: sending a default would move a signed beta release to stable.
+        const channelFlag = getStringFlag(flags, 'channel');
+        const channel = channelFlag ? parseChannel(channelFlag) : undefined;
+        if (channel === null) {
             console.error(`Erro: canal inválido. Use: ${OGV_RELEASE_CHANNELS.join(', ')}.`);
             return 1;
         }
@@ -751,7 +737,7 @@ export async function runReleaseCommand(positionals, flags) {
             body: JSON.stringify({
                 appId,
                 versionId,
-                channel,
+                ...(channel ? { channel } : {}),
                 confirmedReviewTerms: true,
                 ...(initialRolloutPercentage ? { initialRolloutPercentage } : {}),
                 ...(criticalJustification ? { requestCriticalSecurity: { justification: criticalJustification } } : {}),

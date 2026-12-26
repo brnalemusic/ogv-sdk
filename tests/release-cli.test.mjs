@@ -21,7 +21,7 @@ import {
   verifyReleaseDeveloperSignature,
 } from '../dist/trust.js';
 import { inspectOgvPackage, packProject } from '../dist/format/packager.js';
-import { extractZipArchive } from '../dist/format/zip.js';
+import { createZipArchive, extractZipArchive } from '../dist/format/zip.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -354,13 +354,13 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     const extracted = await extractZipArchive(await fs.readFile(ogvV2));
     extracted.files.set('dev-key.json', await fs.readFile(keyFile));
     const leaked = await packProject(extracted.files);
-    assert.ok(leaked.ok);
+    assert.equal(leaked.ok, false);
     const leakedPath = path.join(tmpDir, 'leaked.ogv');
-    await fs.writeFile(leakedPath, leaked.ogvBytes);
+    await fs.writeFile(leakedPath, await createZipArchive([...extracted.files].map(([name, data]) => ({ path: name, data }))));
     const beforeLeak = calls.length;
     const leakResult = await runBinAsync(['release', 'create', leakedPath, '--upload', '--channel=beta', '--key', keyFile], commonEnv);
     assert.equal(leakResult.status, 1);
-    assert.match(leakResult.stderr, /pacote contém a chave privada/);
+    assert.match(leakResult.stderr, /PRIVATE_KEY_EMBEDDED/);
     assert.equal(calls.length, beforeLeak);
 
     // New signed create: attach with real sequence, channel, app ID and reordered manifest.
@@ -475,6 +475,15 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     assert.equal(subRes.status, 0, subRes.stderr);
     assert.ok(calls.some((c) => c.url === '/api/ogv/developer/submissions' && c.idempotencyKey));
 
+    assert.equal(JSON.parse(calls.at(-1).body).channel, 'beta');
+    // Without --channel the server must keep the channel covered by the signature.
+    const keepChannel = await runBinAsync(
+      ['release', 'submit', '--app', 'ogv-snake', '--version-id', 'ver_2', '--confirm-review-terms', '--json'],
+      commonEnv
+    );
+    assert.equal(keepChannel.status, 0, keepChannel.stderr);
+    assert.ok(!('channel' in JSON.parse(calls.at(-1).body)));
+
     // Status & history
     remoteVersion.status = 'changes_requested';
     const stRes = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2', '--json'], commonEnv);
@@ -492,7 +501,7 @@ test('ogv release fluxo HTTP completo contra servidor local (create, sign, submi
     const ttyPreload = path.join(tmpDir, 'tty.cjs');
     await fs.writeFile(ttyPreload, 'Object.defineProperty(process.stdout, "isTTY", {value: true});');
     const humanStatus = await runBinAsync(['release', 'status', '--app', 'ogv-snake', '--version-id', 'ver_2'],
-      {...commonEnv, NODE_OPTIONS: `--require="${ttyPreload}"`});
+      {...commonEnv, NODE_OPTIONS: `--require="${ttyPreload.replaceAll("\\", "/")}"`});
     assert.equal(humanStatus.status, 0, humanStatus.stderr);
     assert.match(humanStatus.stdout, /Alterações solicitadas/);
     assert.match(humanStatus.stdout, /Melhore a jogabilidade/);
