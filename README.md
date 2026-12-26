@@ -119,9 +119,10 @@ Download direto: https://brnalemusic.github.io/ogv-sdk/downloads/ogv-sdk.js
 
 ## Documentação, Skills e Exemplos
 
-- [Índice completo da documentação](docs/README.md): Runtime, Studio, HTTP, publicação e distribuição.
-- [Primeiro pacote](docs/GETTING_STARTED.md) e [referência da CLI](docs/CLI_REFERENCE.md).
-- [Referência do SDK](docs/SDK_REFERENCE.md), [formato `.ogv`](docs/OGV_FORMAT_SPEC.md) e [imagens da Loja](docs/STORE_MEDIA.md).
+- [Um jogo rodando em cinco minutos](docs/comecar/cinco-minutos.md) e o [tutorial completo](docs/comecar/primeiro-jogo.md).
+- [Kit de jogo](docs/kit/primeiros-passos.md), com [receitas prontas](docs/kit/receitas.md).
+- [Comandos da CLI](docs/referencia/cli.md), [window.OGV](docs/referencia/sdk.md) e [índice de erros](docs/referencia/erros.md).
+- [Perguntas frequentes](docs/referencia/perguntas-frequentes.md) e [todas as páginas](docs/README.md).
 - [`skills/`](skills/) — 12 skills `SKILL.md` para agentes de IA. Carregue somente a especialidade necessária; consulte os guias para contratos e exemplos completos.
 - [`examples/`](examples/) — jogos (`ogv-snake`, `ogv-snake-v2`, `ogv-dodge`) e apps (`ogv-calculator`, `ogv-notes`, `ogv-notes-v2`, `ogv-diagnostics`) com 7 pacotes `.ogv` compilados em `examples/dist/`
 

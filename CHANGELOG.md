@@ -14,6 +14,7 @@ Todas as mudanças relevantes deste pacote são documentadas aqui.
 - Kit de jogo em `@brnalemusic/ogv-sdk/kit` e no arquivo único `browser/ogv-kit.js`.
 - `@brnalemusic/ogv-sdk/testing`: roda a sessão real do console em Node, para testes automáticos.
 - `ogv test` aponta imports relativos, mídias por caminho relativo e formulários, que não funcionam dentro do console.
+- Manual novo em `docs/`, dividido em trilhas: tutorial completo, guia do kit com receitas, chaves, publicação, FAQ, solução de problemas e índice de erros gerado do catálogo. Os exemplos são executados nos testes.
 
 ### Alterado
 - Assinatura v2: pode ser feita antes do envio e continua válida se o canal mudar. As assinaturas v1 seguem aceitas.

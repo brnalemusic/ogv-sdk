@@ -1,38 +1,73 @@
-# Open Gaming Vespera: documentação
+# Open Gaming Vespera Software Development Kit
 
-O **Open Gaming Vespera (OGV)** é um console web para criar, instalar e executar jogos e utilitários web empacotados como arquivos `.ogv`. O console, a [Loja](https://chatvespera.vercel.app/ogv/store), a [Biblioteca](https://chatvespera.vercel.app/ogv/library), o [Studio](https://chatvespera.vercel.app/ogv/studio) e o [Developer Center](https://chatvespera.vercel.app/ogv/developer) fazem parte do Vespera. Cada pacote roda num Runtime isolado, com acesso às funções do console pela API `window.OGV`.
+Leia no site, com busca e exemplos copiáveis: [chatvespera.vercel.app/ogv/docs](https://chatvespera.vercel.app/ogv/docs).
 
-## Escolha seu caminho
+Novo por aqui? Comece por [um jogo rodando em cinco minutos](comecar/cinco-minutos.md). Com um erro na tela? Vá para [solução de problemas](referencia/solucao-de-problemas.md).
 
-| Quero… | Comece por | Continue com |
-| --- | --- | --- |
-| Criar e rodar meu primeiro título | [Primeiro pacote](GETTING_STARTED.md) | [Jogos](GAME_DEVELOPMENT.md) ou [aplicativos](APPLICATION_DEVELOPMENT.md), [entrada](INPUT.md) |
-| Criar a partir de um prompt | [Studio](STUDIO.md) | [Testes](TESTING.md), [publicação](SECURE_PUBLISHING.md) |
-| Integrar uma API do console | [SDK](SDK_REFERENCE.md) | [Saves e migração](SAVE_MIGRATION.md), [segurança do Runtime](RUNTIME_SECURITY.md) |
-| Gerar um pacote reproduzível | [CLI](CLI_REFERENCE.md) | [Formato](OGV_FORMAT_SPEC.md), [imagens da Loja](STORE_MEDIA.md) |
-| Publicar, colaborar ou automatizar releases | [Publicação](SECURE_PUBLISHING.md) | [Developer Center](DEVELOPER_PORTAL.md), [Release Management e CI/CD](RELEASE_MANAGEMENT.md) |
-| Gerenciar distribuição | [Canais](RELEASE_CHANNELS.md) | [Rollout](ROLLOUT_POLICY.md), [rollback](ROLLBACK_POLICY.md), [atualização](UPDATE_PROTOCOL.md) |
-| Manter o OGV ou integrar serviços | [Arquitetura](ARCHITECTURE.md) | [API HTTP](HTTP_API.md), [versionamento](VERSIONING_SPEC.md) |
-| Resolver um erro | [Solução de problemas](TROUBLESHOOTING.md) | [Matriz de testes](TESTING.md) |
+<!-- indice -->
 
-## Três versões que não são a mesma coisa
+## Começar
 
-| Identificador | Significado |
-| --- | --- |
-| `ogv version` / `@brnalemusic/ogv-sdk` | Versão da distribuição pública do SDK e da CLI (linha estável `1.x`). |
-| Runtime hospedado `0.1.0` | Versão usada para comparar `minRuntimeVersion`. O console permanece em beta; o SDK injetado anuncia a versão do host, que pode diferir da CLI instalada. |
-| `schemaVersion: 1` / `version` | `schemaVersion` é a versão do formato de manifesto. `version` é a versão SemVer do seu título. |
+- [Um jogo rodando em cinco minutos](comecar/cinco-minutos.md): Instale a CLI, escolha um modelo e jogue no sandbox do console.
+- [Como o OGV funciona](comecar/como-funciona.md): O pacote, o console, a conta e o que cada parte faz.
+- [Tutorial: do init à Loja](comecar/primeiro-jogo.md): Construa um jogo completo em sete partes e envie para revisão.
+- [Criar com agentes e no Studio](comecar/com-agentes.md): Instale as skills no seu agente ou use o OGV Studio no navegador.
+- [Migrar da versão 1 para a 2](comecar/migrar-para-2.md): O que muda nos comandos, nas chaves e nos testes.
 
-## Desenvolvimento local, Studio e Loja
+## Construir
 
-- **Modo Dev:** abra um `.ogv` local pelo inspetor do Developer Center para testá-lo no Runtime sem envio à Loja.
-- **Studio:** edite um projeto privado, rode o agente com um orçamento de créditos e verifique no preview. Use **Instalar** no Studio para testar a instalação na Biblioteca.
-- **Loja:** o upload cria um rascunho em quarentena. A revisão administrativa é uma etapa separada; a distribuição só ocorre depois da aprovação e da publicação/promoção.
+- [Estrutura do projeto](construir/estrutura-do-projeto.md): Arquivos, scripts, bibliotecas, bundlers e o que entra no pacote.
+- [Início, pausa e saída](construir/ciclo-de-vida.md): Quando chamar ready() e como parar o jogo sem perder nada.
+- [Teclado, controle e toque](construir/entrada.md): As mesmas ações em qualquer dispositivo, e o teclado virtual.
+- [Salvar progresso](construir/saves.md): Slots, versões de save, migração e backup.
+- [Imagens, dados e áudio](construir/arquivos-e-audio.md): Como ler arquivos do pacote e tocar som dentro do console.
+- [Tela e acessibilidade](construir/tela-e-acessibilidade.md): Celular, TV, áreas seguras, tela cheia e movimento reduzido.
+- [Desempenho](construir/desempenho.md): Meça primeiro e corte o que mais pesa.
+- [Aplicativos](construir/aplicativos.md): Editores, calculadoras e utilitários no mesmo formato.
 
-## Recursos oficiais
+## Kit
 
-- [SDK, código de exemplo e skills para agentes](https://github.com/brnalemusic/ogv-sdk)
-- [SDK e pacotes de exemplo para download](https://brnalemusic.github.io/ogv-sdk/)
-- [Releases do SDK](https://github.com/brnalemusic/ogv-sdk/releases)
+- [Primeiros passos com o kit](kit/primeiros-passos.md): Inclua o arquivo, crie um jogo e entenda as cenas.
+- [Entrada, arquivos e saves no kit](kit/entrada-e-recursos.md): Ações, botões na tela, carregamento, som e progresso.
+- [Receitas](kit/receitas.md): Colisão, câmera, partículas, inimigos, menu, placar, som e dificuldade.
+- [API do kit](kit/api.md): Todas as funções, com parâmetros e retorno.
 
-Para agentes, use o índice de skills para localizar a especialidade relevante e leia apenas o `SKILL.md` correspondente. A skill é um checklist; os contratos completos, exemplos e exceções ficam nos guias.
+## Testar
+
+- [Testar com ogv dev](testar/ogv-dev.md): O sandbox do console com recarga e um jogador simulado.
+- [Testes automáticos](testar/testes-automaticos.md): Rode a sessão real do console em Node, sem navegador.
+- [Lista antes de publicar](testar/antes-de-publicar.md): O que conferir, em qual dispositivo e com qual ferramenta.
+
+## Assinar
+
+- [Chaves de assinatura](assinar/chaves.md): Crie, importe, registre e use qualquer chave Ed25519.
+- [Guardar, trocar e revogar chaves](assinar/guardar-e-trocar.md): Cópia de segurança, troca planejada, perda e vazamento.
+
+## Publicar
+
+- [Enviar um jogo](publicar/enviar.md): Um comando na CLI, ou o Portal pelo navegador.
+- [Imagens da Loja](publicar/imagens-da-loja.md): Ícone, capa, banner e capturas: tamanhos e composição.
+- [Revisão](publicar/revisao.md): O que acontece depois do envio e como responder a um pedido de ajuste.
+- [Publicar pelo CI](publicar/ci-cd.md): Pipeline com token restrito e chave no cofre.
+
+## Operar
+
+- [Versões e identidade](operar/versoes.md): Qual número usar e o que nunca pode mudar.
+- [Canais e distribuição gradual](operar/canais-e-distribuicao.md): Beta, alpha, promoção e porcentagens.
+- [Voltar uma versão ou revogar](operar/voltar-e-revogar.md): O que fazer quando uma versão quebra ou é insegura.
+- [Equipe, tokens e transferência](operar/equipe-e-tokens.md): Papéis, acessos de automação e troca de dono.
+
+## Referência
+
+- [window.OGV](referencia/sdk.md): Os 11 módulos da API do console, com permissões e retornos.
+- [Comandos da CLI](referencia/cli.md): Todos os comandos, opções e variáveis de ambiente.
+- [Manifesto e formato .ogv](referencia/manifesto-e-formato.md): Campos, limites e regras do pacote.
+- [Sandbox e permissões](referencia/seguranca.md): O que o console bloqueia e como as permissões funcionam.
+- [API HTTP](referencia/api-http.md): Rotas da Loja, do Developer Center e do Studio.
+- [Índice de erros](referencia/erros.md): Causa e correção de cada código.
+- [Solução de problemas](referencia/solucao-de-problemas.md): Comece pelo sintoma e chegue à correção.
+- [Perguntas frequentes](referencia/perguntas-frequentes.md): Respostas curtas sobre o SDK, chaves, envio e Loja.
+
+<!-- /indice -->
+
+Este índice e o [índice de erros](referencia/erros.md) são gerados por `npm run docs`. A ordem das páginas fica em `index.json`.

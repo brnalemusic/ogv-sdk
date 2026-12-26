@@ -1,0 +1,85 @@
+{
+  "version": "2.0.0",
+  "tracks": [
+    { "id": "comecar", "title": "Começar", "summary": "Instale o SDK, veja um jogo rodando e publique o primeiro.", "articles": [
+      { "slug": "cinco-minutos", "title": "Um jogo rodando em cinco minutos", "summary": "Instale a CLI, escolha um modelo e jogue no sandbox do console.", "keywords": "quickstart instalação instalar init dev primeiro pacote node" },
+      { "slug": "como-funciona", "title": "Como o OGV funciona", "summary": "O pacote, o console, a conta e o que cada parte faz.", "keywords": "introdução visão geral conceitos console runtime loja sandbox" },
+      { "slug": "primeiro-jogo", "title": "Tutorial: do init à Loja", "summary": "Construa um jogo completo em sete partes e envie para revisão.", "keywords": "tutorial jogo completo passo a passo farol meteoros" },
+      { "slug": "com-agentes", "title": "Criar com agentes e no Studio", "summary": "Instale as skills no seu agente ou use o OGV Studio no navegador.", "keywords": "agente ia skills claude codex cursor studio modelo créditos" },
+      { "slug": "migrar-para-2", "title": "Migrar da versão 1 para a 2", "summary": "O que muda nos comandos, nas chaves e nos testes.", "keywords": "migração atualizar 1.x 2.0 breaking changes update" }
+    ] },
+    { "id": "construir", "title": "Construir", "summary": "As partes de um jogo e a API do console, com ou sem o kit.", "articles": [
+      { "slug": "estrutura-do-projeto", "title": "Estrutura do projeto", "summary": "Arquivos, scripts, bibliotecas, bundlers e o que entra no pacote.", "keywords": "pasta arquivos bundler vite import módulo script ogvignore typescript engine" },
+      { "slug": "ciclo-de-vida", "title": "Início, pausa e saída", "summary": "Quando chamar ready() e como parar o jogo sem perder nada.", "keywords": "lifecycle ready pause resume loop boot timeout sair" },
+      { "slug": "entrada", "title": "Teclado, controle e toque", "summary": "As mesmas ações em qualquer dispositivo, e o teclado virtual.", "keywords": "controle teclado virtual input deadzone gamepad touch rumble vibração foco" },
+      { "slug": "saves", "title": "Salvar progresso", "summary": "Slots, versões de save, migração e backup.", "keywords": "storage schema saves migrate backup progresso recorde cota" },
+      { "slug": "arquivos-e-audio", "title": "Imagens, dados e áudio", "summary": "Como ler arquivos do pacote e tocar som dentro do console.", "keywords": "asset getAssetUrl readAsset imagem som música audio volume fonte" },
+      { "slug": "tela-e-acessibilidade", "title": "Tela e acessibilidade", "summary": "Celular, TV, áreas seguras, tela cheia e movimento reduzido.", "keywords": "viewport dpr safe area fullscreen tv celular orientação acessibilidade contraste" },
+      { "slug": "desempenho", "title": "Desempenho", "summary": "Meça primeiro e corte o que mais pesa.", "keywords": "fps performance otimização memória webgl webgpu wasm lento" },
+      { "slug": "aplicativos", "title": "Aplicativos", "summary": "Editores, calculadoras e utilitários no mesmo formato.", "keywords": "aplicativo app notas rascunho formulário autosave application" }
+    ] },
+    { "id": "kit", "title": "Kit", "summary": "Blocos prontos para jogos, sem dependências.", "articles": [
+      { "slug": "primeiros-passos", "title": "Primeiros passos com o kit", "summary": "Inclua o arquivo, crie um jogo e entenda as cenas.", "keywords": "kit OGVKit createGame cena loop vendor" },
+      { "slug": "entrada-e-recursos", "title": "Entrada, arquivos e saves no kit", "summary": "Ações, botões na tela, carregamento, som e progresso.", "keywords": "kit actions touch assets audio saves tone createInput createSaves" },
+      { "slug": "receitas", "title": "Receitas", "summary": "Colisão, câmera, partículas, inimigos, menu, placar, som e dificuldade.", "keywords": "receita colisão plataforma câmera partículas inimigo menu placar dificuldade pulo" },
+      { "slug": "api", "title": "API do kit", "summary": "Todas as funções, com parâmetros e retorno.", "keywords": "kit api createLoop createScreen createCamera createTileMap moveAndCollide createTweens easings createRandom" }
+    ] },
+    { "id": "testar", "title": "Testar", "summary": "Encontre o erro no seu computador, antes da revisão.", "articles": [
+      { "slug": "ogv-dev", "title": "Testar com ogv dev", "summary": "O sandbox do console com recarga e um jogador simulado.", "keywords": "dev servidor local recarga hot reload simular pausa permissões celular" },
+      { "slug": "testes-automaticos", "title": "Testes automáticos", "summary": "Rode a sessão real do console em Node, sem navegador.", "keywords": "testing createTestRuntime node test unitário ci" },
+      { "slug": "antes-de-publicar", "title": "Lista antes de publicar", "summary": "O que conferir, em qual dispositivo e com qual ferramenta.", "keywords": "checklist aceite qualidade smoke matriz modo dev" }
+    ] },
+    { "id": "assinar", "title": "Assinar", "summary": "Uma chave prova que o pacote é seu.", "articles": [
+      { "slug": "chaves", "title": "Chaves de assinatura", "summary": "Crie, importe, registre e use qualquer chave Ed25519.", "keywords": "chave ed25519 assinatura keyId fingerprint registrar importar pem jwk openssh ssh" },
+      { "slug": "guardar-e-trocar", "title": "Guardar, trocar e revogar chaves", "summary": "Cópia de segurança, troca planejada, perda e vazamento.", "keywords": "backup cópia conta senha rotate aposentar retire revogar vazou perdi" }
+    ] },
+    { "id": "publicar", "title": "Publicar", "summary": "Do pacote pronto à página na Loja.", "articles": [
+      { "slug": "enviar", "title": "Enviar um jogo", "summary": "Um comando na CLI, ou o Portal pelo navegador.", "keywords": "publish publicar upload enviar rascunho portal developer center 50 mb" },
+      { "slug": "imagens-da-loja", "title": "Imagens da Loja", "summary": "Ícone, capa, banner e capturas: tamanhos e composição.", "keywords": "imagem png banner 21:9 16:9 1:1 icone capa screenshot assets media" },
+      { "slug": "revisao", "title": "Revisão", "summary": "O que acontece depois do envio e como responder a um pedido de ajuste.", "keywords": "10 dias uteis revisao publicacao loja quarentena aprovação moderação rejeitado agendar" },
+      { "slug": "ci-cd", "title": "Publicar pelo CI", "summary": "Pipeline com token restrito e chave no cofre.", "keywords": "cicd github actions token ogv_ci OGV_TOKEN OGV_SIGNING_KEY automação pipeline release" }
+    ] },
+    { "id": "operar", "title": "Operar", "summary": "Cuide do jogo depois que ele chega aos jogadores.", "articles": [
+      { "slug": "versoes", "title": "Versões e identidade", "summary": "Qual número usar e o que nunca pode mudar.", "keywords": "semver versão bump internalId packageId versionId releaseNumber imutável" },
+      { "slug": "canais-e-distribuicao", "title": "Canais e distribuição gradual", "summary": "Beta, alpha, promoção e porcentagens.", "keywords": "channel stable beta alpha promote rollout cohort pause resume halt atualização" },
+      { "slug": "voltar-e-revogar", "title": "Voltar uma versão ou revogar", "summary": "O que fazer quando uma versão quebra ou é insegura.", "keywords": "rollback downgrade revoke revogação Security Center incidente regressão" },
+      { "slug": "equipe-e-tokens", "title": "Equipe, tokens e transferência", "summary": "Papéis, acessos de automação e troca de dono.", "keywords": "rbac colaborador owner maintainer developer viewer token escopo transferência" }
+    ] },
+    { "id": "referencia", "title": "Referência", "summary": "Contratos exatos, erros e perguntas frequentes.", "articles": [
+      { "slug": "sdk", "title": "window.OGV", "summary": "Os 11 módulos da API do console, com permissões e retornos.", "keywords": "sdk api lifecycle system display keyboard audio notifications achievements permissions storage saves" },
+      { "slug": "cli", "title": "Comandos da CLI", "summary": "Todos os comandos, opções e variáveis de ambiente.", "keywords": "cli ogv build pack validate test inspect version update keys publish release npm" },
+      { "slug": "manifesto-e-formato", "title": "Manifesto e formato .ogv", "summary": "Campos, limites e regras do pacote.", "keywords": "manifest manifesto schema formato zip crc32 sha256 limites 50 mib" },
+      { "slug": "seguranca", "title": "Sandbox e permissões", "summary": "O que o console bloqueia e como as permissões funcionam.", "keywords": "seguranca sandbox csp connect-src isolamento rpc permissão rede limites" },
+      { "slug": "api-http", "title": "API HTTP", "summary": "Rotas da Loja, do Developer Center e do Studio.", "keywords": "api rest endpoint multipart http sse capabilities device keys upload parts" },
+      { "slug": "erros", "title": "Índice de erros", "summary": "Causa e correção de cada código.", "keywords": "erro código explain" },
+      { "slug": "solucao-de-problemas", "title": "Solução de problemas", "summary": "Comece pelo sintoma e chegue à correção.", "keywords": "erro troubleshooting debug timeout diagnóstico problema não funciona tela preta" },
+      { "slug": "perguntas-frequentes", "title": "Perguntas frequentes", "summary": "Respostas curtas sobre o SDK, chaves, envio e Loja.", "keywords": "faq dúvida pergunta posso preciso quanto custa" }
+    ] }
+  ],
+  "aliases": {
+    "introducao": "comecar/como-funciona",
+    "quickstart": "comecar/cinco-minutos",
+    "primeiro-jogo": "comecar/primeiro-jogo",
+    "primeiro-app": "construir/aplicativos",
+    "entrada-e-teclado-virtual": "construir/entrada",
+    "sdk-referencia": "referencia/sdk",
+    "migracao-de-saves": "construir/saves",
+    "formato-ogv": "referencia/manifesto-e-formato",
+    "imagens-e-assets-da-loja": "publicar/imagens-da-loja",
+    "referencia-da-cli": "referencia/cli",
+    "testes": "testar/antes-de-publicar",
+    "studio": "comecar/com-agentes",
+    "publicacao-e-revisao": "publicar/revisao",
+    "developer-portal": "operar/equipe-e-tokens",
+    "release-management-e-cicd": "publicar/ci-cd",
+    "versionamento": "operar/versoes",
+    "canais-de-release": "operar/canais-e-distribuicao",
+    "rollout": "operar/canais-e-distribuicao",
+    "rollback": "operar/voltar-e-revogar",
+    "protocolo-de-atualizacao": "operar/canais-e-distribuicao",
+    "seguranca-e-isolamento": "referencia/seguranca",
+    "arquitetura": "comecar/como-funciona",
+    "api-http": "referencia/api-http",
+    "solucao-de-problemas": "referencia/solucao-de-problemas"
+  }
+}

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Modules shared with the Vespera server and Portal. They must stay identical, except for import extensions.
+// Modules shared with the Vespera server and Portal must stay identical, except for import extensions.
+// The docs are written here and copied to Vespera: "push" updates them, "pull" never does.
 //   node scripts/sync-vespera.mjs check|pull|push <path to the Vespera repository>
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -40,6 +41,29 @@ if (!['check', 'pull', 'push'].includes(mode) || !vespera) {
       await fs.writeFile(vesperaFile, toVespera(ours).replace(/\n/g, eol));
     }
   }
-  if (!different) console.log('Módulos compartilhados iguais.');
+  const { tracks } = JSON.parse(await fs.readFile(path.join(root, 'docs/index.json'), 'utf8'));
+  const list = async (base) => {
+    const folders = await Promise.all(
+      tracks.map(async ({ id }) => (await fs.readdir(path.join(base, id)).catch(() => [])).map((file) => `${id}/${file}`))
+    );
+    return ['index.json', ...folders.flat()];
+  };
+  const docs = path.join(root, 'docs');
+  const vesperaDocs = path.join(path.resolve(vespera), 'docs', 'ogv');
+  for (const file of new Set([...(await list(docs)), ...(await list(vesperaDocs))])) {
+    const read = (base) => fs.readFile(path.join(base, file), 'utf8').then((text) => text.replace(/\r\n/g, '\n'), () => null);
+    const [ours, theirs] = await Promise.all([read(docs), read(vesperaDocs)]);
+    if (ours === theirs) continue;
+    different += 1;
+    console.log(`${mode === 'push' ? 'atualizado' : 'diferente'}: docs/${file}`);
+    if (mode !== 'push') continue;
+    const target = path.join(vesperaDocs, file);
+    if (ours === null) await fs.rm(target);
+    else {
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.writeFile(target, ours);
+    }
+  }
+  if (!different) console.log('Módulos e docs iguais.');
   if (mode === 'check' && different) process.exitCode = 1;
 }
