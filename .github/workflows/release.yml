@@ -73,6 +73,8 @@ jobs:
             PRERELEASE_FLAG="--prerelease"
           fi
           TARBALL="$(npm pack --silent)"
+          # Stable name for releases/latest/download/ogv-sdk.tgz.
+          cp "$TARBALL" ogv-sdk.tgz
           git tag -a "$TAG" -m "Release $TAG"
           git push origin "$TAG"
           gh release create "$TAG" \
@@ -80,6 +82,7 @@ jobs:
             --title "OGV SDK $TAG" \
             --generate-notes \
             "$TARBALL" \
+            ogv-sdk.tgz \
             browser/ogv-sdk.js \
             examples/dist/*.ogv
 

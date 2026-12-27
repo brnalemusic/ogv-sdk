@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g github:brnalemusic/ogv-sdk#v2.0.0
+      - run: npm install -g https://github.com/brnalemusic/ogv-sdk/releases/download/v2.0.1/brnalemusic-ogv-sdk-2.0.1.tgz
       - run: ogv publish . --submit --confirm-review-terms --json > release.json
         env:
           OGV_TOKEN: ${{ secrets.OGV_TOKEN }}

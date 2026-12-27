@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "tracks": [
     { "id": "comecar", "title": "Começar", "summary": "Instale o SDK, veja um jogo rodando e publique o primeiro.", "articles": [
       { "slug": "cinco-minutos", "title": "Um jogo rodando em cinco minutos", "summary": "Instale a CLI, escolha um modelo e jogue no sandbox do console.", "keywords": "quickstart instalação instalar init dev primeiro pacote node" },

@@ -40,7 +40,7 @@ Use vários scripts comuns, na ordem em que dependem uns dos outros. Eles divide
 Para TypeScript, npm ou módulos, gere um único arquivo e empacote a pasta de saída. Com esbuild:
 
 ```bash
-npm install --save-dev esbuild @brnalemusic/ogv-sdk
+npm install --save-dev esbuild github:brnalemusic/ogv-sdk
 npx esbuild src/main.ts --bundle --format=iife --minify --outfile=dist/main.js
 ```
 

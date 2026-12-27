@@ -2,7 +2,7 @@
   <img src="site/ogv-logo.svg" alt="Open Gaming Vespera" width="56" height="56" />
 </p>
 
-# OGV SDK — <!-- VERSION:START -->v2.0.0<!-- VERSION:END -->
+# OGV SDK — <!-- VERSION:START -->v2.0.1<!-- VERSION:END -->
 
 > **SDK estável (linha 2.x).** O console Open Gaming Vespera permanece em beta. A versão do SDK/CLI não é a versão do Runtime do console, nem a versão do formato de manifesto.
 
@@ -19,13 +19,13 @@ SDK oficial em TypeScript/JavaScript, especificação do formato `.ogv` e CLI gl
 Requer **Node.js >= 20.0.0** (zero dependências de runtime).
 
 ```bash
-npm install -g github:brnalemusic/ogv-sdk
+npm install -g https://github.com/brnalemusic/ogv-sdk/releases/latest/download/ogv-sdk.tgz
 ```
 
 Para instalar uma tag específica:
 
 ```bash
-npm install -g github:brnalemusic/ogv-sdk#v1.0.2
+npm install -g https://github.com/brnalemusic/ogv-sdk/releases/download/v2.0.1/brnalemusic-ogv-sdk-2.0.1.tgz
 ```
 
 Também disponível via **GitHub Packages** como `@brnalemusic/ogv-sdk`. Configure a autenticação do registro quando necessária:

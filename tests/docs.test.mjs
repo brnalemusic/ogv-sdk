@@ -216,3 +216,17 @@ test('cada receita roda sozinha sobre a base, e todas juntas', async () => {
   tiny.check('o menor jogo possível');
   tiny.runtime.close();
 });
+
+test('nenhum texto ensina a instalação global que o npm 11 deixa quebrada', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const files = ['README.md', 'site/index.html', 'site/version.json'];
+  for (const folder of ['docs', 'skills']) {
+    for (const name of readdirSync(root + folder, { recursive: true })) {
+      if (statSync(`${root}${folder}/${name}`).isFile()) files.push(`${folder}/${name}`);
+    }
+  }
+  const broken = files.filter((name) => /(?:-g|--global) github:/.test(readFileSync(root + name, 'utf8').replaceAll('npm install -g github:…', '')));
+  assert.deepEqual(broken, []);
+});

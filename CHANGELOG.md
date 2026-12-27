@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [2.0.1] — 2026-12-26
+
+### Corrigido
+- Instalação global: o comando documentado, `npm install -g github:…`, deixa a CLI quebrada em versões recentes do npm. O manual, o site e as skills agora usam o arquivo da release, com endereço fixo em `releases/latest/download/ogv-sdk.tgz`.
+- `npm test` roda no Windows com Node 20.
+
 ## [2.0.0] — 2026-12-26
 
 ### Adicionado

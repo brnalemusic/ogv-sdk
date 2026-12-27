@@ -14,6 +14,14 @@ ogv explain KEY_REVOKED
 
 ## Instalação
 
+### "Cannot find module" ao rodar `ogv`
+
+A CLI foi instalada com `npm install -g github:…`. Versões recentes do npm criam um atalho para uma pasta temporária e depois a apagam. Instale pelo arquivo da release:
+
+```bash
+npm install -g https://github.com/brnalemusic/ogv-sdk/releases/latest/download/ogv-sdk.tgz
+```
+
 ### "ogv não é reconhecido como um comando"
 
 A pasta global do npm não está no `PATH`. Feche e abra o terminal. Se continuar, rode `npm prefix -g` e acrescente esse caminho ao `PATH` (no Linux e no macOS, a subpasta `bin`).

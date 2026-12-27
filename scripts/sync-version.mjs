@@ -21,8 +21,16 @@ async function exists(filePath) {
   }
 }
 
+// `npm install -g github:...` leaves a dead link with npm 11, so every global install uses the release file.
+function tarballUrl(version) {
+  return `https://github.com/${REPO}/releases/download/v${version}/brnalemusic-ogv-sdk-${version}.tgz`;
+}
+
 function replaceVersionBlocks(content, version) {
   return content.replace(
+    /https:\/\/github\.com\/brnalemusic\/ogv-sdk\/releases\/download\/v[^/\s]+\/brnalemusic-ogv-sdk-[^\s`]+\.tgz/g,
+    tarballUrl(version)
+  ).replace(
     /<!-- VERSION:START -->[\s\S]*?<!-- VERSION:END -->/g,
     `<!-- VERSION:START -->v${version}<!-- VERSION:END -->`
   );
@@ -86,8 +94,8 @@ export const OGV_SITE_URL = '${SITE_URL}';
         version,
         tag,
         repo: REPO,
-        install: `npm install -g github:${REPO}#${tag}`,
-        installLatest: `npm install -g github:${REPO}`,
+        install: `npm install -g ${tarballUrl(version)}`,
+        installLatest: `npm install -g https://github.com/${REPO}/releases/latest/download/ogv-sdk.tgz`,
         githubPackages: '@brnalemusic/ogv-sdk',
         docsUrl: DOCS_URL,
         siteUrl: SITE_URL,
@@ -114,6 +122,12 @@ export const OGV_SITE_URL = '${SITE_URL}';
     const updated = replaceVersionBlocks(md, version);
     if (updated !== md) await fs.writeFile(readmePath, updated, 'utf8');
   }
+
+  // 7. Pinned install in the CI guide
+  const ciPath = path.join(root, 'docs', 'publicar', 'ci-cd.md');
+  const ci = await fs.readFile(ciPath, 'utf8');
+  const ciUpdated = replaceVersionBlocks(ci, version);
+  if (ciUpdated !== ci) await fs.writeFile(ciPath, ciUpdated, 'utf8');
 
   console.log(`[sync-version] Sincronizado para ${tag}`);
 }

@@ -7,7 +7,7 @@ Você vai instalar a CLI, criar um jogo a partir de um modelo e abri-lo no mesmo
 Você precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
 
 ```bash
-npm install -g github:brnalemusic/ogv-sdk
+npm install -g https://github.com/brnalemusic/ogv-sdk/releases/latest/download/ogv-sdk.tgz
 ogv version
 ```
 
