@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
-## [2.0.0] — não publicada
+## [2.0.0] — 2026-12-26
 
 ### Adicionado
 - `ogv login`, `logout` e `whoami`: conecta o computador à conta pelo navegador, sem copiar tokens.
