@@ -39,3 +39,4 @@ export interface OgvTestRuntime {
 }
 export declare function createTestStorage(): OgvSessionHostStorage;
 export declare function createTestRuntime(options?: OgvTestRuntimeOptions): OgvTestRuntime;
+export { openTestGame, type OgvTestGame, type OgvTestGameOptions } from './game.js';

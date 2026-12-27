@@ -46,7 +46,7 @@ export interface Random {
 }
 
 /** The same seed always gives the same sequence. */
-export function createRandom(seed: number = Date.now()): Random {
+export function createRandom(seed: number = Math.random() * 2 ** 32): Random {
   let state = seed >>> 0;
   const next = () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -412,11 +412,13 @@ export function createCamera(view: { width: number; height: number }, options: {
   let power = 0;
   let left = 0;
   let total = 1;
+  let followed = false;
   return {
     x: 0,
     y: 0,
     follow(target, dt, { level, speed = 8 } = {}) {
       left = Math.max(0, left - dt);
+      followed = true;
       const limit = (value: number, size: number, max: number | undefined) =>
         max === undefined ? value : max <= size ? (max - size) / 2 : clamp(value, 0, max - size);
       const x = limit(target.x + target.w / 2 - view.width / 2, view.width, level?.w);
@@ -431,6 +433,9 @@ export function createCamera(view: { width: number; height: number }, options: {
       left = total = seconds;
     },
     draw(ctx, render) {
+      // A fixed camera never calls follow: the shake must end anyway.
+      if (!followed) left = Math.max(0, left - 1 / 60);
+      followed = false;
       const amount = left > 0 ? power * (left / total) : 0;
       ctx.save();
       ctx.translate(-Math.round(this.x + (Math.random() - 0.5) * amount), -Math.round(this.y + (Math.random() - 0.5) * amount));
@@ -852,7 +857,7 @@ export function createSaves<T extends object>(options: {
         saves.data = { ...fresh(), ...(data as Partial<T>) };
       } catch (error) {
         persistent = false;
-        console.warn('[OGV Kit] O save existente foi mantido, e esta partida fica só na memória:', error);
+        console.warn('[OGV Kit] O save não pôde ser lido. Nada será sobrescrito, e esta partida fica só na memória:', error);
       }
       return saves.data;
     },

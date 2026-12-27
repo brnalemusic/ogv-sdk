@@ -163,7 +163,7 @@ export async function runSkills(positionals, flags) {
         throw new CliError(`--agent inválido. Use ${Object.keys(SKILL_TARGETS).join(', ')} ou all.`);
     }
     const base = flags.global ? os.homedir() : path.resolve(dirArg ?? '.');
-    const files = (await fs.readdir(source, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile());
+    const files = (await fs.readdir(source, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile() && (entry.parentPath ?? entry.path) !== source);
     let kept = 0;
     for (const target of agent === 'all' ? Object.values(SKILL_TARGETS) : [SKILL_TARGETS[agent]]) {
         let written = 0;

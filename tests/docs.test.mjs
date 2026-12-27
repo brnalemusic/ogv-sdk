@@ -6,12 +6,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
-import { parseArgs } from '../dist/cli/args.js';
-import { OGV_ERROR_CODES } from '../dist/error-catalog.js';
 import { validateOgvManifest } from '../dist/format/index.js';
 import * as kit from '../dist/kit/index.js';
 import { createTestRuntime, createTestStorage } from '../dist/testing/index.js';
 import { errorsPage, readmePage } from '../scripts/build-docs.mjs';
+import { anchors, blocks, checkApiNames, checkCodeCompiles, checkCommands, checkErrorCodes, cliHelp, prose } from './doc-checks.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docs = path.join(root, 'docs');
@@ -24,14 +23,6 @@ for (const track of index.tracks) {
     pages.set(id, { ...article, text: await read(path.join(docs, `${id}.md`)).catch(() => '') });
   }
 }
-
-const blocks = (text) =>
-  [...text.matchAll(/^```(\w*)[ ]?(.*)\n([\s\S]*?)^```$/gm)].map(([, lang, label, code]) => ({ lang, label, code }));
-const prose = (text) => text.replace(/^```[\s\S]*?^```$/gm, '');
-/** Same rule as the site and GitHub. */
-const slug = (heading) =>
-  heading.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
-const anchors = (text) => new Set([...prose(text).matchAll(/^#{2,4} (.+)$/gm)].map(([, heading]) => slug(heading)));
 
 test('o catálogo e os arquivos são os mesmos, e cada página começa com o próprio título', async () => {
   const files = [];
@@ -61,39 +52,12 @@ test('todo link interno leva a uma página e a um título que existem', () => {
   }
 });
 
-test('todo código de erro citado existe', () => {
-  for (const [id, page] of pages) {
-    for (const [, code] of prose(page.text).matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`/g)) {
-      if (code.startsWith('OGV_') || code === 'UV_HANDLE_CLOSING') continue;
-      assert(OGV_ERROR_CODES.includes(code), `${id}: ${code}`);
-    }
-  }
-});
+test('todo código de erro citado existe', () => checkErrorCodes(pages, ['UV_HANDLE_CLOSING']));
 
 test('todo comando ogv usa subcomandos e opções que existem', () => {
-  const help = ['help', 'keys help', 'release help']
-    .map((args) => spawnSync(process.execPath, [path.join(root, 'bin/ogv.mjs'), ...args.split(' ')], { encoding: 'utf8', env: { ...process.env, OGV_NO_UPDATE_CHECK: '1' } }))
-    .map((run) => run.stdout + run.stderr)
-    .join('\n');
+  const help = cliHelp();
   const reference = pages.get('referencia/cli').text;
-  let checked = 0;
-  for (const [id, page] of pages) {
-    const commands = [
-      ...blocks(page.text).filter((b) => b.lang === 'bash').flatMap((b) => b.code.split('\n')),
-      ...[...prose(page.text).matchAll(/`(ogv [^`]+)`/g)].map(([, command]) => command.replace(/<[^>]+>/g, 'valor')),
-    ].filter((line) => line.startsWith('ogv ') && !/\\\||…/.test(line));
-    for (const command of commands) {
-      const words = command.match(/"[^"]*"|\S+/g).slice(1).map((word) => word.replace(/"/g, ''));
-      if (words[0].startsWith('-')) continue;
-      assert.doesNotThrow(() => parseArgs(words), `${id}: ${command}`);
-      const grouped = ['release', 'keys', 'media', 'skills'].includes(words[0]) && words[1] && !words[1].startsWith('-');
-      const name = grouped ? `ogv ${words[0]} ${words[1]}` : `ogv ${words[0]}`;
-      // The help writes related commands together: "ogv logout | ogv whoami", "ogv keys retire <chave> | reactivate <chave>".
-      const known = grouped ? new RegExp(`ogv ${words[0]} [^\\n]*\\b${words[1]}\\b`).test(help) : new RegExp(`^\\s+ogv [^\\n]*\\b${words[0]}\\b`, 'm').test(help);
-      assert(known, `${id}: "${name}" não está na ajuda`);
-      checked += 1;
-    }
-  }
+  const checked = checkCommands(pages, help);
   assert(checked > 80, String(checked));
   for (const [, name] of help.matchAll(/^\s+ogv (release \w+|keys \w+|\w+)/gm)) {
     const [group, sub] = name.split(' ');
@@ -104,15 +68,7 @@ test('todo comando ogv usa subcomandos e opções que existem', () => {
 
 test('os métodos de OGV e as funções do kit citados existem, e a referência cita todos', async () => {
   const { ogv, close } = createTestRuntime();
-  for (const [id, page] of pages) {
-    for (const [, module, method] of page.text.matchAll(/\b(?:OGV|ogv)\??\.(\w+)\??\.(\w+)/g)) {
-      if (['js', 'json', 'mjs', 'app'].includes(method)) continue;
-      assert.equal(typeof ogv[module]?.[method], 'function', `${id}: OGV.${module}.${method}`);
-    }
-    for (const [, names] of page.text.matchAll(/\{([^}]+)\} = OGVKit|import \{([^}]+)\} from '@brnalemusic\/ogv-sdk\/kit'/g)) {
-      for (const name of (names ?? '').split(',').map((item) => item.trim()).filter(Boolean)) assert(name in kit, `${id}: ${name}`);
-    }
-  }
+  checkApiNames(pages, ogv);
   const sdk = pages.get('referencia/sdk').text;
   for (const [module, methods] of Object.entries(ogv)) {
     if (typeof methods !== 'object' || !methods) continue;
@@ -126,14 +82,7 @@ test('os métodos de OGV e as funções do kit citados existem, e a referência 
 });
 
 test('os blocos de código compilam e os manifestos completos são válidos', () => {
-  for (const [id, page] of pages) {
-    for (const { lang, code } of blocks(page.text)) {
-      if (lang === 'json') assert.doesNotThrow(() => JSON.parse(code), id);
-      if (lang !== 'js') continue;
-      const body = code.replace(/^import .*;$/gm, '');
-      assert.doesNotThrow(() => new vm.Script(`async function example() {\n${body}\n}`), `${id}:\n${code}`);
-    }
-  }
+  checkCodeCompiles(pages);
   const manifest = JSON.parse(blocks(pages.get('referencia/manifesto-e-formato').text).find((b) => b.lang === 'json').code);
   const result = validateOgvManifest(manifest);
   assert.equal(result.valid, true, JSON.stringify(result.errors));

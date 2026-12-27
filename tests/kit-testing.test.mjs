@@ -161,3 +161,13 @@ test('o arquivo único do kit expõe os mesmos itens do módulo e não usa impor
   assert.deepEqual(names, Object.keys(kit).sort());
   assert.equal(context.OGVKit.version, (await fs.readFile(new URL('../VERSION', import.meta.url), 'utf8')).trim());
 });
+
+test('o tremor termina mesmo com a câmera parada', () => {
+  const camera = kit.createCamera({ width: 100, height: 100 });
+  const offsets = [];
+  const ctx = { save() {}, restore() {}, translate: (x, y) => offsets.push(Math.abs(x) + Math.abs(y)) };
+  camera.shake(50, 0.25);
+  for (let i = 0; i < 60; i += 1) camera.draw(ctx, () => {});
+  assert(offsets.slice(0, 10).some((value) => value > 0));
+  assert(offsets.slice(20).every((value) => value === 0));
+});

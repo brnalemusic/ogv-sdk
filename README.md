@@ -123,7 +123,7 @@ Download direto: https://brnalemusic.github.io/ogv-sdk/downloads/ogv-sdk.js
 - [Kit de jogo](docs/kit/primeiros-passos.md), com [receitas prontas](docs/kit/receitas.md).
 - [Comandos da CLI](docs/referencia/cli.md), [window.OGV](docs/referencia/sdk.md) e [índice de erros](docs/referencia/erros.md).
 - [Perguntas frequentes](docs/referencia/perguntas-frequentes.md) e [todas as páginas](docs/README.md).
-- [`skills/`](skills/) — 12 skills `SKILL.md` para agentes de IA. Carregue somente a especialidade necessária; consulte os guias para contratos e exemplos completos.
+- [`skills/`](skills/): 16 skills para agentes de IA, com o contrato exato da API, receitas completas e uma lista de aceite. Instale no projeto com `ogv skills install`.
 - [`examples/`](examples/) — jogos (`ogv-snake`, `ogv-snake-v2`, `ogv-dodge`) e apps (`ogv-calculator`, `ogv-notes`, `ogv-notes-v2`, `ogv-diagnostics`) com 7 pacotes `.ogv` compilados em `examples/dist/`
 
 ---

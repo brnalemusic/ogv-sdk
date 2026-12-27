@@ -14,7 +14,7 @@ const rectsOverlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y +
 const circlesOverlap = (a, b) => distance(a, b) < a.r + b.r;
 const pointInRect = (point, rect) => point.x >= rect.x && point.x < rect.x + rect.w && point.y >= rect.y && point.y < rect.y + rect.h;
 /** The same seed always gives the same sequence. */
-function createRandom(seed = Date.now()) {
+function createRandom(seed = Math.random() * 2 ** 32) {
     let state = seed >>> 0;
     const next = () => {
         state = (state + 0x6d2b79f5) >>> 0;
@@ -301,11 +301,13 @@ function createCamera(view, options = {}) {
     let power = 0;
     let left = 0;
     let total = 1;
+    let followed = false;
     return {
         x: 0,
         y: 0,
         follow(target, dt, { level, speed = 8 } = {}) {
             left = Math.max(0, left - dt);
+            followed = true;
             const limit = (value, size, max) => max === undefined ? value : max <= size ? (max - size) / 2 : clamp(value, 0, max - size);
             const x = limit(target.x + target.w / 2 - view.width / 2, view.width, level?.w);
             const y = limit(target.y + target.h / 2 - view.height / 2, view.height, level?.h);
@@ -320,6 +322,10 @@ function createCamera(view, options = {}) {
             left = total = seconds;
         },
         draw(ctx, render) {
+            // A fixed camera never calls follow: the shake must end anyway.
+            if (!followed)
+                left = Math.max(0, left - 1 / 60);
+            followed = false;
             const amount = left > 0 ? power * (left / total) : 0;
             ctx.save();
             ctx.translate(-Math.round(this.x + (Math.random() - 0.5) * amount), -Math.round(this.y + (Math.random() - 0.5) * amount));
@@ -669,7 +675,7 @@ function createSaves(options) {
             }
             catch (error) {
                 persistent = false;
-                console.warn('[OGV Kit] O save existente foi mantido, e esta partida fica só na memória:', error);
+                console.warn('[OGV Kit] O save não pôde ser lido. Nada será sobrescrito, e esta partida fica só na memória:', error);
             }
             return saves.data;
         },

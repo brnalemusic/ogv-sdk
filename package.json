@@ -103,8 +103,8 @@
   "license": "MIT",
   "scripts": {
     "version:sync": "node scripts/sync-version.mjs",
-    "build": "node scripts/sync-version.mjs && tsc -p tsconfig.json && node scripts/build-kit.mjs && node scripts/build-docs.mjs",
-    "docs": "node scripts/build-docs.mjs",
+    "build": "node scripts/sync-version.mjs && tsc -p tsconfig.json && node scripts/build-kit.mjs && node scripts/build-docs.mjs && node scripts/build-skills.mjs",
+    "docs": "node scripts/build-docs.mjs && node scripts/build-skills.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test tests/*.test.mjs",
     "pack:check": "npm pack --dry-run"

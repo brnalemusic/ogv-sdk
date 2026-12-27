@@ -177,7 +177,7 @@ const won = {
   },
 };
 
-createGame({
+const game = createGame({
   canvas: document.getElementById('game'),
   width: WIDTH,
   height: HEIGHT,
@@ -190,4 +190,6 @@ createGame({
     { action: 'jump', label: 'Pular', side: 'right' },
   ],
   save: { version: 1, defaults: { level: 0 } },
-}).start();
+});
+
+game.start();

@@ -15,6 +15,9 @@ Todas as mudanças relevantes deste pacote são documentadas aqui.
 - `@brnalemusic/ogv-sdk/testing`: roda a sessão real do console em Node, para testes automáticos.
 - `ogv test` aponta imports relativos, mídias por caminho relativo e formulários, que não funcionam dentro do console.
 - Manual novo em `docs/`, dividido em trilhas: tutorial completo, guia do kit com receitas, chaves, publicação, FAQ, solução de problemas e índice de erros gerado do catálogo. Os exemplos são executados nos testes.
+- `openTestGame`, em `@brnalemusic/ogv-sdk/testing`: abre a pasta de um jogo em Canvas 2D e joga em Node, com teclado, controle, toque, pausa e permissão recusada. Um minuto de partida leva menos de um segundo.
+- As 12 skills foram reescritas, e há quatro novas: `ogv-kit`, `ogv-game-recipes`, `ogv-signing` e `ogv-debugging`. Cada uma traz contrato, fluxo, erros comuns, aceite e os arquivos de apoio que cita. Todo o código delas roda nos testes.
+- Os modelos trazem um `package.json`, para o npm nunca instalar na pasta de cima, e um `.ogvignore` que o deixa fora do pacote, com `tests/`.
 
 ### Alterado
 - Assinatura v2: pode ser feita antes do envio e continua válida se o canal mudar. As assinaturas v1 seguem aceitas.

@@ -66,7 +66,7 @@ Guarde a lógica em `update` e só desenhe em `render`. Em uma tela de 144 Hz, `
 
 ## Tempo
 
-- `game.time` são os segundos desde a entrada na cena.
+- `game.time` são os segundos desde a entrada na cena. Ele para na pausa do console, mas não em uma pausa feita pelo jogo: para o tempo de partida, some `dt`.
 - `game.tweens.after(1.5, fn)` roda depois de um tempo **de jogo**, que para na pausa. `setTimeout` não para.
 - `game.tweens.to(objeto, { x: 100 }, 0.4)` anima números de um objeto.
 

@@ -11,7 +11,7 @@ const actions = {
 };
 ```
 
-Passe o objeto em `createGame({ actions })`. As teclas usam [`KeyboardEvent.code`](https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code), que é a posição física e não muda com o layout do teclado.
+Passe o objeto em `createGame({ actions })`. Redefinir uma ação padrão, como `cancel`, **substitui** as teclas dela. As teclas usam [`KeyboardEvent.code`](https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code), que é a posição física e não muda com o layout do teclado.
 
 | Pergunta | Resposta |
 | --- | --- |
@@ -32,7 +32,7 @@ const touch = [
 ];
 ```
 
-Passe em `createGame({ touch })`. Os botões só aparecem para quem está usando toque e aceitam vários dedos.
+Passe em `createGame({ touch })`. Os botões só aparecem para quem está usando toque e aceitam vários dedos. Eles têm 64 px de altura e ficam nos dois cantos de baixo, por cima do jogo: deixe essa faixa sem nada importante.
 
 ## Carregar arquivos
 

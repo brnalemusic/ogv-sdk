@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "ogv dev .",
+    "check": "ogv test .",
+    "test": "node --test"
+  }
+}

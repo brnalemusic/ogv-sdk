@@ -13,7 +13,7 @@ O kit reúne tudo em [ações com nome](../kit/entrada-e-recursos.md). Esta pág
 | Voltar | Escape | `cancel` | Botão visível |
 | Escrever | Campo de texto | Teclado virtual | Teclado do aparelho |
 
-As teclas F1 a F4 pertencem ao console.
+As teclas F1 a F4 pertencem ao console. No controle, um toque curto em Menu vai para o jogo, e segurar abre o menu do console. Escape chega ao jogo, mas em alguns navegadores também sai da tela cheia: ofereça outra tecla para pausar.
 
 ## Controle
 
@@ -29,7 +29,7 @@ window.OGV?.input.onGamepadAction(({ action, pressed, index }) => {
 });
 ```
 
-As ações são `confirm`, `cancel`, `menu`, `up`, `down`, `left`, `right`, `shoulder_l` e `shoulder_r`. Cada uma chega ao apertar (`pressed: true`) e ao soltar. Esvazie `held` na pausa.
+As ações são `confirm`, `cancel`, `menu`, `up`, `down`, `left`, `right`, `shoulder_l` e `shoulder_r`. Em um controle comum, `confirm` é A, `cancel` é B, e os dois últimos são LB e RB. Cada uma chega ao apertar (`pressed: true`) e ao soltar. Esvazie `held` na pausa.
 
 ### Analógico
 

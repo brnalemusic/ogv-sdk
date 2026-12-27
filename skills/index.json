@@ -1,0 +1,323 @@
+{
+  "version": "2.0.0",
+  "skills": [
+    {
+      "name": "ogv-development",
+      "description": "Ponto de partida para criar ou retomar um jogo ou aplicativo do Open Gaming Vespera (.ogv). Use ao iniciar um projeto, escolher o modelo, escrever o manifest.json, entender o que funciona dentro do console ou decidir qual outra skill ogv-* carregar.",
+      "triggers": [
+        "ogv",
+        "iniciar",
+        "projeto",
+        "arquitetura",
+        "criar",
+        "desenvolver",
+        "manifesto",
+        "comecar",
+        "estrutura"
+      ],
+      "files": [
+        "references/cli.md",
+        "references/estrutura-do-projeto.md",
+        "references/manifesto-e-formato.md"
+      ]
+    },
+    {
+      "name": "ogv-game-development",
+      "description": "Construa um jogo OGV completo, do conceito à partida com começo, desafio, fim e recorde. Use ao criar ou evoluir a jogabilidade, organizar cenas e sistemas, ajustar dificuldade e sensação, ou revisar se um jogo está realmente jogável.",
+      "triggers": [
+        "jogo",
+        "game",
+        "canvas",
+        "jogabilidade",
+        "score",
+        "arcade",
+        "snake",
+        "partida",
+        "dificuldade",
+        "mecanica"
+      ],
+      "files": [
+        "references/ciclo-de-vida.md",
+        "references/primeiro-jogo.md"
+      ]
+    },
+    {
+      "name": "ogv-kit",
+      "description": "Referência prática do OGVKit (vendor/ogv-kit.js), o kit de jogo do OGV - createGame, cenas, entrada por ações, toque, sprites, som, saves, câmera, mapas de blocos e colisão. Use sempre que escrever ou corrigir código de um jogo 2D para o Open Gaming Vespera.",
+      "triggers": [
+        "kit",
+        "ogvkit",
+        "creategame",
+        "cena",
+        "sprite",
+        "loop",
+        "fps",
+        "camera",
+        "colisao",
+        "tilemap",
+        "tween",
+        "canvas"
+      ],
+      "files": [
+        "references/api.md",
+        "references/entrada-e-recursos.md"
+      ]
+    },
+    {
+      "name": "ogv-game-recipes",
+      "description": "Sistemas de jogo prontos e testados para o OGVKit - pulo de plataforma, câmera, partículas, inimigos, ondas de tiro, grade de quebra-cabeça com desfazer, cobrinha com deslize, menus, placar, cronômetro, combo, diálogo, dificuldade e sons. Use antes de escrever qualquer um deles do zero.",
+      "triggers": [
+        "receita",
+        "plataforma",
+        "pulo",
+        "inimigo",
+        "particulas",
+        "onda",
+        "tiro",
+        "grade",
+        "puzzle",
+        "cobrinha",
+        "snake",
+        "combo",
+        "cronometro",
+        "dialogo"
+      ],
+      "files": [
+        "references/generos.md",
+        "references/receitas.md"
+      ]
+    },
+    {
+      "name": "ogv-application-development",
+      "description": "Construa aplicativos OGV com HTML - editores, listas, calculadoras, utilitários - com salvamento seguro, estados claros e uso por teclado, controle e toque. Use quando o título é uma ferramenta, e não um jogo.",
+      "triggers": [
+        "aplicativo",
+        "app",
+        "editor",
+        "ferramenta",
+        "produtividade",
+        "formulario",
+        "lista",
+        "calculadora",
+        "notas"
+      ],
+      "files": [
+        "references/aplicativos.md"
+      ]
+    },
+    {
+      "name": "ogv-sdk",
+      "description": "Contrato exato de window.OGV, a API do console Open Gaming Vespera - lifecycle, input, saves, storage, system, display, audio, keyboard, notifications, achievements e permissions. Use antes de chamar qualquer método de window.OGV, para não inventar nomes, retornos ou permissões.",
+      "triggers": [
+        "sdk",
+        "api",
+        "storage",
+        "save",
+        "saves",
+        "lifecycle",
+        "rpc",
+        "conquista",
+        "notificacao",
+        "permissoes",
+        "window.ogv"
+      ],
+      "files": [
+        "references/api.md",
+        "references/arquivos-e-audio.md",
+        "references/saves.md"
+      ]
+    },
+    {
+      "name": "ogv-input",
+      "description": "Faça um jogo ou aplicativo OGV funcionar inteiro com teclado, mouse, controle e toque, incluindo menus, analógico, vibração, dicas na tela e teclado virtual. Use ao criar ações, adaptar um jogo só de teclado ou corrigir entrada que falha ou fica presa.",
+      "triggers": [
+        "input",
+        "entrada",
+        "teclado",
+        "controle",
+        "gamepad",
+        "touch",
+        "toque",
+        "mouse",
+        "foco",
+        "acoes"
+      ],
+      "files": [
+        "references/entrada.md"
+      ]
+    },
+    {
+      "name": "ogv-ui",
+      "description": "Desenhe menus, placares e telas de jogos e aplicativos OGV legíveis no celular e na TV, com foco visível, áreas seguras, contraste e movimento reduzido. Use ao criar ou revisar qualquer tela, no canvas ou em HTML.",
+      "triggers": [
+        "ui",
+        "interface",
+        "layout",
+        "design",
+        "responsivo",
+        "menu",
+        "hud",
+        "tela",
+        "acessibilidade",
+        "contraste"
+      ],
+      "files": [
+        "references/tela-e-acessibilidade.md"
+      ]
+    },
+    {
+      "name": "ogv-performance",
+      "description": "Meça e corrija lentidão, travadas, demora para abrir, consumo de memória e tamanho de pacote em jogos e aplicativos OGV. Use quando algo está lento ou antes de publicar um jogo com muitos objetos, mapas grandes, imagens pesadas ou WebGL.",
+      "triggers": [
+        "performance",
+        "desempenho",
+        "lento",
+        "otimizar",
+        "memoria",
+        "gpu",
+        "travada",
+        "webgl"
+      ],
+      "files": [
+        "references/desempenho.md",
+        "references/tecnicas.md"
+      ]
+    },
+    {
+      "name": "ogv-testing",
+      "description": "Prove que um jogo ou aplicativo OGV funciona - jogue o jogo inteiro em Node com openTestGame, simule controle, toque, pausa e permissão recusada, rode ogv test e ogv dev. Use depois de cada mudança e sempre antes de dizer que algo está pronto.",
+      "triggers": [
+        "teste",
+        "testar",
+        "smoke",
+        "validar",
+        "qa",
+        "verificar",
+        "robo"
+      ],
+      "files": [
+        "assets/jogo.test.mjs",
+        "references/ogv-dev.md",
+        "references/testes-automaticos.md"
+      ]
+    },
+    {
+      "name": "ogv-debugging",
+      "description": "Encontre e corrija a causa de falhas em jogos e aplicativos OGV - tela preta, BOOT_TIMEOUT, imagem ou som que não carrega, controle parado, save que some, FAIL no ogv test ou códigos de erro da CLI e do servidor. Use assim que algo não funcionar, antes de tentar correções.",
+      "triggers": [
+        "erro",
+        "bug",
+        "falha",
+        "debug",
+        "corrigir",
+        "quebrado",
+        "tela-preta",
+        "boot_timeout",
+        "diagnostico",
+        "problema"
+      ],
+      "files": [
+        "references/solucao-de-problemas.md"
+      ]
+    },
+    {
+      "name": "ogv-security",
+      "description": "Mantenha jogos e aplicativos OGV dentro do sandbox, com permissões mínimas, sem segredos no pacote e sem código de terceiros perigoso. Use ao integrar bibliotecas, tratar texto do jogador, escolher permissões, interpretar alertas de segurança ou revisar um pacote antes do envio.",
+      "triggers": [
+        "seguranca",
+        "sandbox",
+        "csp",
+        "permissao",
+        "isolamento",
+        "token",
+        "xss",
+        "biblioteca"
+      ],
+      "files": [
+        "references/seguranca.md"
+      ]
+    },
+    {
+      "name": "ogv-packaging",
+      "description": "Gere, confira e compare pacotes .ogv, corrija o manifest.json, configure bundlers e controle o que entra no arquivo. Use para transformar uma pasta em um .ogv válido, resolver FAIL ou MANIFEST_*, reduzir o pacote ou subir a versão.",
+      "triggers": [
+        "pacote",
+        "empacotar",
+        "zip",
+        "build",
+        "bundler",
+        "hash",
+        "inspecionar",
+        "versao-do-pacote"
+      ],
+      "files": [
+        "references/estrutura-do-projeto.md",
+        "references/manifesto-e-formato.md"
+      ]
+    },
+    {
+      "name": "ogv-media",
+      "description": "Crie, recorte e valide ícone, capa, banner e capturas PNG da OGV Store, e também os sprites e sons que o jogo carrega. Use para trocar as imagens provisórias do modelo, corrigir erros MEDIA_* ou preparar a página da Loja.",
+      "triggers": [
+        "imagem",
+        "banner",
+        "capa",
+        "icone",
+        "png",
+        "screenshot",
+        "asset",
+        "arte",
+        "cover",
+        "som"
+      ],
+      "files": [
+        "references/imagens-da-loja.md"
+      ]
+    },
+    {
+      "name": "ogv-signing",
+      "description": "Crie, importe, registre, verifique, troque e revogue chaves Ed25519 e assine pacotes .ogv sem expor segredos. Use quando uma chave ou assinatura é recusada, ao preparar a primeira publicação, ao configurar o CI ou quando houver suspeita de vazamento.",
+      "triggers": [
+        "chave",
+        "chaves",
+        "assinar",
+        "assinatura",
+        "ed25519",
+        "fingerprint",
+        "revogar",
+        "vazou"
+      ],
+      "files": [
+        "references/chaves.md",
+        "references/guardar-e-trocar.md"
+      ]
+    },
+    {
+      "name": "ogv-publishing",
+      "description": "Envie um jogo ou aplicativo à OGV Store com ogv publish, acompanhe a revisão, responda a ajustes e opere canais, distribuição gradual, promoção, rollback e CI. Use quando a pessoa pedir para publicar, atualizar, submeter, agendar ou parar uma versão.",
+      "triggers": [
+        "publicar",
+        "store",
+        "loja",
+        "submissao",
+        "revisao",
+        "aprovacao",
+        "desenvolvedor",
+        "versao",
+        "release",
+        "rollout",
+        "rollback",
+        "cicd",
+        "canal"
+      ],
+      "files": [
+        "references/canais-e-distribuicao.md",
+        "references/ci-cd.md",
+        "references/enviar.md",
+        "references/revisao.md",
+        "references/versoes.md",
+        "references/voltar-e-revogar.md"
+      ]
+    }
+  ]
+}

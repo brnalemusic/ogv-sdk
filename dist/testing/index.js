@@ -121,3 +121,4 @@ export function createTestRuntime(options = {}) {
         },
     };
 }
+export { openTestGame } from './game.js';

@@ -86,6 +86,33 @@ test('pausar solta os botões', async () => {
 
 `gamepad(ação)` aperta e solta. Com `true` ou `false`, faz só uma parte.
 
+## Jogue o jogo inteiro
+
+`openTestGame` lê a pasta do jogo, roda os scripts do HTML e controla o tempo e a entrada. Uma partida de um minuto leva menos de um segundo:
+
+```js
+import { openTestGame } from '@brnalemusic/ogv-sdk/testing';
+
+const game = await openTestGame('meu-jogo', { seed: 1 });
+game.key('Enter');
+await game.run(5, () => game.key('ArrowRight', true));
+console.log(game.read('player.x'), game.texts);
+game.close();
+```
+
+| Membro | Efeito |
+| --- | --- |
+| `run(segundos, cadaQuadro)` | Avança. Falha com a mensagem do erro se o jogo parar |
+| `key(code, apertada)` | Teclado. Sem o segundo valor, aperta e solta |
+| `pointer(x, y, apertado)` | Mouse ou dedo, em unidades do jogo |
+| `read(expressão)` | Lê variáveis dos scripts |
+| `texts` | Textos desenhados no último quadro |
+| `runtime` | A sessão, com tudo o que está nas tabelas acima |
+
+A mesma `seed` repete a mesma partida. Funciona com jogos em Canvas 2D; para WebGL e aplicativos com HTML, use `ogv dev`.
+
+A skill `ogv-testing`, instalada por `ogv skills install`, traz um arquivo de testes pronto para qualquer jogo feito com o kit. Os modelos já deixam a pasta `tests/` fora do pacote.
+
 ## Teste a lógica do jogo
 
 O loop do kit pode avançar sem tela:

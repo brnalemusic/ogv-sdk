@@ -248,12 +248,14 @@ const difficulty = { level: 0 };
 systems.push({
   reset() {
     difficulty.level = 0;
+    this.time = 0;
     this.obstacles = [];
     this.next = 1;
   },
   update(game, dt) {
     // Cresce rápido no começo e se estabiliza perto de 1.
-    difficulty.level = 1 - Math.exp(-game.time / 45);
+    this.time += dt;
+    difficulty.level = 1 - Math.exp(-this.time / 45);
     this.next -= dt;
     if (this.next <= 0) {
       this.next = 1.2 - difficulty.level * 0.8;

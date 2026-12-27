@@ -106,7 +106,7 @@ const play = {
   },
 };
 
-createGame({
+const game = createGame({
   canvas: document.getElementById('game'),
   width: SIZE,
   height: SIZE,
@@ -114,4 +114,6 @@ createGame({
   scenes: { play },
   actions: { restart: { keys: ['KeyR'], gamepad: ['cancel'] } },
   save: { version: 1, defaults: { level: 1 } },
-}).start();
+});
+
+game.start();

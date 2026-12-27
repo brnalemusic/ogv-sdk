@@ -160,3 +160,5 @@ export function createTestRuntime(options: OgvTestRuntimeOptions = {}): OgvTestR
     },
   };
 }
+
+export { openTestGame, type OgvTestGame, type OgvTestGameOptions } from './game.js';

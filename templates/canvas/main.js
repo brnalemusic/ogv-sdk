@@ -125,11 +125,13 @@ const over = {
   },
 };
 
-createGame({
+const game = createGame({
   canvas: document.getElementById('game'),
   width: WIDTH,
   height: HEIGHT,
   background: COLORS.sky,
   scenes: { menu, play, over },
   save: { version: 1, defaults: { best: 0 } },
-}).start();
+});
+
+game.start();

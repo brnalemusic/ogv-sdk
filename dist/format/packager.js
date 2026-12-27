@@ -459,7 +459,7 @@ export function createProjectTemplate(options) {
         minRuntimeVersion: OGV_RUNTIME_VERSION,
         sdkVersion: OGV_SDK_VERSION,
         inputMethods: ['keyboard', 'mouse', 'gamepad', 'touch'],
-        orientations: ['any', 'landscape', 'portrait'],
+        orientations: ['any'],
         permissions: ['storage'],
         icons: { default: 'assets/icon.png' },
         covers: {

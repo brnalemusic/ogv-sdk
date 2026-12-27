@@ -15,7 +15,7 @@ Um `.ogv` é um ZIP com `manifest.json` na raiz. `ogv init` cria um manifesto pr
   "type": "game",
   "entry": "index.html",
   "minRuntimeVersion": "0.1.0",
-  "sdkVersion": "0.1.0",
+  "sdkVersion": "2.0.0",
   "inputMethods": ["keyboard", "mouse", "gamepad", "touch"],
   "orientations": ["any"],
   "permissions": ["storage"],
@@ -40,9 +40,9 @@ Um `.ogv` é um ZIP com `manifest.json` na raiz. `ogv init` cria um manifesto pr
 | `type` | `game` ou `application` |
 | `entry` | O arquivo `.html` que abre o jogo |
 | `minRuntimeVersion` | Runtime mínimo do console. Não é a versão da CLI |
-| `sdkVersion` | Versão da API para a qual o jogo foi feito |
+| `sdkVersion` | Versão do SDK usada para criar o jogo. Só informa; `ogv init` preenche |
 | `inputMethods` | Um ou mais: `keyboard`, `mouse`, `gamepad`, `touch` |
-| `orientations` | Um ou mais: `any`, `landscape`, `portrait` |
+| `orientations` | Um ou mais: `any`, `landscape`, `portrait`. `any` já inclui as outras |
 | `permissions` | Lista de [permissões](seguranca.md#permissões), ou `[]` |
 | `icons.default` | [PNG 1:1](../publicar/imagens-da-loja.md) |
 | `covers.landscape`, `covers.banner` | [PNG 16:9 e 21:9](../publicar/imagens-da-loja.md) |
