@@ -228,7 +228,7 @@ orientations tem um valor desconhecido.
 
 permissions tem um valor desconhecido.
 
-**Como corrigir:** Use storage, audio, gamepad, keyboard, notifications, fullscreen, achievements ou clipboard-write.
+**Como corrigir:** Use storage, audio, gamepad, keyboard, notifications, fullscreen, achievements, clipboard-write ou microphone.
 
 ### MANIFEST_UNSUPPORTED_SCHEMA
 

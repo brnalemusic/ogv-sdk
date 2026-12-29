@@ -77,6 +77,7 @@ export const OGV_VALID_PERMISSIONS = [
   'fullscreen',
   'achievements',
   'clipboard-write',
+  'microphone',
 ] as const;
 
 // Release Management & Trust constants

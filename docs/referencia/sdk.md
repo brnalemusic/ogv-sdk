@@ -109,6 +109,29 @@ O console não toca o som por você: aplique estes valores ao seu áudio.
 | `requestInput(opções?)` | `Promise<{ submitted, value }>`. Opções: `initialValue`, `placeholder`, `maxLength`, `multiline` |
 | `dismiss()` | `Promise<{ ok }>`. Fecha o teclado virtual |
 
+## microphone
+
+O console escuta, o jogo recebe só três números. Áudio, palavras e gravação nunca chegam ao jogo.
+
+| Método | Retorno e uso |
+| --- | --- |
+| `start({ sensitivity? })` | `Promise<estado>`. O console pergunta ao jogador na primeira vez de cada sessão |
+| `stop()` | `Promise<{ ok }>` |
+| `getState()` | `off`, `requesting`, `active`, `denied` ou `unavailable` |
+| `onLevel(cb)` | `{ level, voice, peak }`, de 0 a 1, cerca de 30 vezes por segundo |
+| `onStateChange(cb)` | Recebe o novo estado |
+
+`voice` a partir de 0.5 é fala ou sussurro perto do microfone; `peak` a partir de 0.72 é um grito. Exige `microphone` no manifesto. O microfone desliga na pausa: chame `start()` de novo em `onResume`. Todo jogo precisa funcionar sem ele.
+
+```js
+async function listen(onVoice) {
+  const mic = window.OGV?.microphone;
+  if (!mic) return false;
+  mic.onLevel(({ voice, peak }) => voice >= 0.5 && onVoice(peak >= 0.72));
+  return (await mic.start().catch(() => 'unavailable')) === 'active';
+}
+```
+
 ## notifications
 
 `show({ title, body?, level? })` mostra um aviso dentro do console e devolve `Promise<{ ok }>`. `level` é `info`, `success` ou `warning`. Exige `notifications`, com limite de 3 a cada 10 segundos.

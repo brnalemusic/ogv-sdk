@@ -13,6 +13,8 @@ export interface OgvTestRuntimeOptions {
     };
     /** Answer of the player when the game asks for a permission. */
     onPermissionRequest?: (permission: OgvPermission) => boolean;
+    /** false simulates a computer without a microphone. */
+    microphone?: boolean;
     /** Text typed in the virtual keyboard, or null to cancel. */
     onKeyboardRequest?: (options: {
         initialValue?: string;
@@ -36,6 +38,14 @@ export interface OgvTestRuntime {
     /** Press and release, or only one of them. */
     gamepad(action: OgvSdkGamepadAction['action'], pressed?: boolean): void;
     resize(width: number, height: number): void;
+    /** Delivers one reading of the microphone, if the game started it. */
+    hear(level: {
+        level: number;
+        voice: number;
+        peak: number;
+    }): void;
+    /** The player turns the microphone off in the console. */
+    revokeMicrophone(): void;
 }
 export declare function createTestStorage(): OgvSessionHostStorage;
 export declare function createTestRuntime(options?: OgvTestRuntimeOptions): OgvTestRuntime;

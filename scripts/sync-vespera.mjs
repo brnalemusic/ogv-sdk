@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 export const SHARED_MODULES = [
   'trust', 'errors', 'keys', 'key-vault', 'signing-key', 'signature-check', 'portal-client',
   'format/secrets', 'security/policy', 'security/rpc', 'runtime/session-manager', 'runtime/sandbox-bootstrap',
+  'microphone/voice-detector', 'microphone/monitor',
 ];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

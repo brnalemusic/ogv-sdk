@@ -12,7 +12,21 @@ export type OgvPermission =
   | 'notifications'
   | 'fullscreen'
   | 'achievements'
-  | 'clipboard-write';
+  | 'clipboard-write'
+  | 'microphone';
+
+/** `off`: nothing is open. `requesting`: the player is answering. `denied` and `unavailable`: play without it. */
+export type OgvMicrophoneState = 'off' | 'requesting' | 'active' | 'denied' | 'unavailable';
+
+/** Everything a game learns from the microphone, from 0 to 1. Never audio, never words. */
+export interface OgvMicrophoneLevel {
+  /** Loudness above the noise of the room. */
+  level: number;
+  /** 0.5 or more: somebody is speaking or whispering near the microphone. */
+  voice: number;
+  /** Strength of the voice for this player. 0.72 or more is a scream. */
+  peak: number;
+}
 
 export interface OgvDeveloperInfo {
   id: string;
@@ -544,6 +558,7 @@ export interface OgvSessionDescriptor {
   lastError: string | null;
   activeInputMethod: OgvInputMethod;
   grantedPermissions: OgvPermission[];
+  microphone: OgvMicrophoneState;
   logs: OgvSessionLogEntry[];
 }
 

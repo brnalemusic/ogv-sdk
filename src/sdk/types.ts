@@ -8,7 +8,17 @@ export type OgvSdkPermission =
   | 'notifications'
   | 'fullscreen'
   | 'achievements'
-  | 'clipboard-write';
+  | 'clipboard-write'
+  | 'microphone';
+
+export type OgvSdkMicrophoneState = 'off' | 'requesting' | 'active' | 'denied' | 'unavailable';
+
+/** From 0 to 1. `voice` from 0.5: near speech or whisper. `peak` from 0.72: a scream. The game never receives audio. */
+export interface OgvSdkMicrophoneLevel {
+  level: number;
+  voice: number;
+  peak: number;
+}
 
 export interface OgvSdkSystemInfo {
   runtimeVersion: string;
@@ -205,6 +215,13 @@ export interface OgvSdk {
     ): Promise<{ unlocked: boolean; newlyUnlocked: boolean; achievement: OgvSdkAchievement }>;
     list(): Promise<OgvSdkAchievement[]>;
     isUnlocked(id: string): Promise<boolean>;
+  };
+  microphone: {
+    start(options?: { sensitivity?: number }): Promise<OgvSdkMicrophoneState>;
+    stop(): Promise<{ ok: boolean }>;
+    getState(): OgvSdkMicrophoneState;
+    onLevel(cb: (level: OgvSdkMicrophoneLevel) => void): () => void;
+    onStateChange(cb: (state: OgvSdkMicrophoneState) => void): () => void;
   };
   permissions: {
     list(): OgvSdkPermission[];

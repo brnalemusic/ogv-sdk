@@ -16,7 +16,7 @@ O console trata todo pacote como código desconhecido, inclusive o seu.
 
 WebAssembly é permitido; ainda assim, detecte o suporte.
 
-Por baixo, há um iframe com `sandbox`, sem a origem do console, e uma política de conteúdo (CSP) que só aceita recursos embutidos, `blob:` e `data:`. A diretiva `connect-src` bloqueia qualquer conexão de rede.
+Por baixo, há um iframe com `sandbox`, sem a origem do console, e uma política de conteúdo (CSP) que só aceita recursos embutidos, `blob:` e `data:`. A diretiva `connect-src` bloqueia `fetch`, WebSocket e afins; o WebRTC é removido, e o jogo não pode criar `iframe`, `object` nem `embed`.
 
 ## Permissões
 
@@ -29,6 +29,7 @@ O manifesto declara o que o jogo **pode** pedir. O jogador decide.
 | `gamepad` | Vibração |
 | `notifications` | Avisos no console |
 | `achievements` | Conquistas |
+| `microphone` | `OGV.microphone`. Só níveis de volume e voz, nunca áudio |
 
 `audio`, `keyboard` e `clipboard-write` são aceitas no manifesto, mas hoje nenhum método da API depende delas. Receber as ações do controle, abrir o teclado virtual e ler o volume não exigem permissão.
 

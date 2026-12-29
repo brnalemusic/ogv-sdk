@@ -52,6 +52,8 @@ function inlineRelativeAssets(entryPath, html, files) {
         const css = decoder.decode(bytes);
         return `<style data-ogv-inline="${key}">${css}</style>`;
     });
+    // Child documents of the page itself: the parser creates them before any policy can look
+    out = out.replace(/<(?=\/?(?:iframe|frame|frameset|object|embed)\b)/gi, '&lt;');
     // Inline local classic scripts (avoid external ogv-sdk.js since bootstrap injects live window.OGV)
     out = out.replace(/<script\b([^>]*)src=["']([^"']+)["']([^>]*)><\/script>/gi, (full, before, src, after) => {
         if (/ogv-sdk\.js$/i.test(src.trim())) {
@@ -63,7 +65,7 @@ function inlineRelativeAssets(entryPath, html, files) {
         const bytes = files.get(key);
         if (!bytes)
             return full;
-        const js = decoder.decode(bytes).replace(/<\/script>/gi, '<\\/script>');
+        const js = decoder.decode(bytes).replace(/<\/(script)/gi, '<\\/$1');
         const attrs = `${before} ${after}`.trim();
         const typeAttr = /type=["']module["']/i.test(attrs) ? ' type="module"' : '';
         return `<script${typeAttr} data-ogv-inline="${key}">${js}</script>`;
@@ -76,6 +78,43 @@ export function buildOgvRuntimeInlineSdkBootstrap(config) {
   "use strict";
   var cfg = ${safeConfig};
   try { window.open = function () { return null; }; } catch (_) {}
+  closeNetwork();
+
+  // connect-src does not cover WebRTC, so a game could send data through a STUN server. The constructors are
+  // removed here, before any code of the game, and child documents (which would bring new ones) are refused.
+  function closeNetwork() {
+    ["RTCPeerConnection", "webkitRTCPeerConnection", "mozRTCPeerConnection", "XSLTProcessor"].forEach(function (name) {
+      if (!(name in window)) return;
+      try { delete window[name]; } catch (_) {}
+      try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch (_) {}
+    });
+    var factory = window.trustedTypes;
+    if (!factory || !factory.createPolicy) return;
+    var child = /<(?:[^\\s<>\\/]*:)?(?:iframe|frame|object|embed)|srcdoc|<!entity/i;
+    var same = function (value) { return value; };
+    factory.createPolicy("default", {
+      createHTML: function (html, _type, sink) {
+        if (/srcdoc/i.test(String(sink)) || child.test(html)) throw new TypeError("OGV: um jogo não pode criar iframe, object ou embed.");
+        return html;
+      },
+      createScript: same,
+      createScriptURL: same
+    });
+    // Policies of libraries keep working, but give back plain text, so the default policy still sees every use.
+    var run = function (rules, method) {
+      return function () {
+        if (!rules || typeof rules[method] !== "function") throw new TypeError("Policy sem " + method + ".");
+        return String(rules[method].apply(rules, arguments));
+      };
+    };
+    Object.defineProperty(Object.getPrototypeOf(factory), "createPolicy", {
+      value: function (name, rules) {
+        return { name: String(name), createHTML: run(rules, "createHTML"), createScript: run(rules, "createScript"), createScriptURL: run(rules, "createScriptURL") };
+      },
+      writable: false,
+      configurable: false
+    });
+  }
 
   var port = null;
   var pendingCalls = new Map();
@@ -97,7 +136,10 @@ export function buildOgvRuntimeInlineSdkBootstrap(config) {
     methodChange: new Set(),
     gamepadAction: new Set(),
     volumeChange: new Set(),
+    microphoneLevel: new Set(),
+    microphoneState: new Set(),
   };
+  var microphoneState = "off";
 
   function emit(name, payload) {
     var set = listeners[name];
@@ -201,6 +243,13 @@ export function buildOgvRuntimeInlineSdkBootstrap(config) {
           if (typeof data.payload.volume === "number") volume = data.payload.volume;
           if (typeof data.payload.muted === "boolean") muted = data.payload.muted;
           emit("volumeChange", { volume: volume, muted: muted });
+        }
+      } else if (data.event === "microphoneLevel") {
+        emit("microphoneLevel", data.payload);
+      } else if (data.event === "microphoneState") {
+        if (data.payload && data.payload.state) {
+          microphoneState = data.payload.state;
+          emit("microphoneState", microphoneState);
         }
       } else if (data.event === "offlineChange") {
         offline = Boolean(data.payload && data.payload.offline);
@@ -439,6 +488,15 @@ export function buildOgvRuntimeInlineSdkBootstrap(config) {
       },
       list: function () { return rpc("achievements.list"); },
       isUnlocked: function (id) { return rpc("achievements.isUnlocked", { id: String(id) }); }
+    },
+    microphone: {
+      start: function (options) {
+        return rpc("microphone.start", { sensitivity: options ? options.sensitivity : undefined });
+      },
+      stop: function () { return rpc("microphone.stop"); },
+      getState: function () { return microphoneState; },
+      onLevel: function (fn) { return registerListener("microphoneLevel", fn); },
+      onStateChange: function (fn) { return registerListener("microphoneState", fn); }
     },
     permissions: {
       list: function () { return Array.from(grantedPerms); },

@@ -33,7 +33,19 @@ export function createTestRuntime(options = {}) {
     const listeners = new Map();
     const files = new Map(Object.entries(options.files ?? {}).map(([name, content]) => [name, typeof content === 'string' ? new TextEncoder().encode(content) : content]));
     const normalize = (path) => path.trim().replace(/^(?:\.\/)+/, '').replace(/^\//, '').split(/[?#]/)[0];
+    let listen = null;
     const manager = new OgvSessionManager({
+        microphone: options.microphone === false
+            ? undefined
+            : {
+                start: async (_options, onLevel) => {
+                    listen = onLevel;
+                    return 'active';
+                },
+                stop: () => {
+                    listen = null;
+                },
+            },
         storage: options.storage ?? createTestStorage(),
         onRequestExit: () => {
             exitRequested = true;
@@ -115,6 +127,8 @@ export function createTestRuntime(options = {}) {
             if (pressed !== true)
                 emit('gamepadAction', { action, pressed: false, index: 0 });
         },
+        hear: (level) => listen?.(level),
+        revokeMicrophone: () => manager.revokeMicrophone(sessionId),
         resize(width, height) {
             size = { width, height };
             emit('resize', viewport());

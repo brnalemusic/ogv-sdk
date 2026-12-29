@@ -22,6 +22,8 @@ export function buildSandboxCsp(
     'media-src blob: data:',
     'font-src blob: data:',
     "connect-src 'none'",
+    // Every HTML string passes through the default policy of the bootstrap, which refuses child documents.
+    "require-trusted-types-for 'script'",
     "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'none'",
@@ -52,6 +54,7 @@ export function buildIframePermissionsPolicy(
     `fullscreen=${fullscreen}`,
     `gamepad=${gamepad}`,
     'camera=()',
+    // Always closed, even with the 'microphone' permission: the console listens and sends only levels.
     'microphone=()',
     'geolocation=()',
     'usb=()',

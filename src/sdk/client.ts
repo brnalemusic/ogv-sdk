@@ -6,6 +6,8 @@ import type {
   OgvSdkGamepadAction,
   OgvSdkGamepadSnapshot,
   OgvSdkInputMethod,
+  OgvSdkMicrophoneLevel,
+  OgvSdkMicrophoneState,
   OgvSdkPermission,
   OgvSdkSafeArea,
   OgvSdkSaveBackupMeta,
@@ -48,6 +50,7 @@ export function createOgvSdkClient(
   let muted = config.initialMuted ?? false;
   let offline = config.offline ?? false;
   const reducedMotion = config.reducedMotion ?? false;
+  let microphoneState: OgvSdkMicrophoneState = 'off';
 
   transport.onEvent('inputMethod', (payload) => {
     const method = (payload as { method?: OgvSdkInputMethod } | null)?.method;
@@ -57,6 +60,9 @@ export function createOgvSdkClient(
     const state = payload as { volume?: number; muted?: boolean } | null;
     if (typeof state?.volume === 'number') volume = state.volume;
     if (typeof state?.muted === 'boolean') muted = state.muted;
+  });
+  transport.onEvent('microphoneState', (payload) => {
+    microphoneState = (payload as { state?: OgvSdkMicrophoneState } | null)?.state ?? microphoneState;
   });
   transport.onEvent('offlineChange', (payload) => {
     offline = Boolean((payload as { offline?: boolean } | null)?.offline);
@@ -246,6 +252,15 @@ export function createOgvSdkClient(
         }>('achievements.unlock', { id, title, description }),
       list: () => transport.call<OgvSdkAchievement[]>('achievements.list'),
       isUnlocked: (id) => transport.call<boolean>('achievements.isUnlocked', { id }),
+    },
+    microphone: {
+      start: (options) =>
+        transport.call<OgvSdkMicrophoneState>('microphone.start', { sensitivity: options?.sensitivity }),
+      stop: () => transport.call<{ ok: boolean }>('microphone.stop'),
+      getState: () => microphoneState,
+      onLevel: (cb) => transport.onEvent('microphoneLevel', (p) => cb(p as OgvSdkMicrophoneLevel)),
+      onStateChange: (cb) =>
+        transport.onEvent('microphoneState', (p) => cb((p as { state: OgvSdkMicrophoneState }).state)),
     },
     permissions: {
       list: () => Array.from(grantedPerms),

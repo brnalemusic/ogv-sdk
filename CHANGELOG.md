@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [Não lançado]
+
+## [2.2.0] — 2026-12-29
+
+### Adicionado
+- Módulo `OGV.microphone` e permissão `microphone`: o console escuta e entrega ao jogo só `{ level, voice, peak }`. O áudio nunca sai da página do console.
+
+### Segurança
+- O sandbox não oferece mais WebRTC nem aceita `iframe`, `object` e `embed` criados pelo jogo. `connect-src` não cobria o WebRTC, e um jogo conseguia mandar dados para fora por ele.
+
 ## [2.1.0] — 2026-12-28
 
 ### Alterado

@@ -1,6 +1,6 @@
-export declare const OGV_VERSION = "2.1.0";
+export declare const OGV_VERSION = "2.2.0";
 export declare const OGV_RUNTIME_VERSION = "0.1.0";
-export declare const OGV_SDK_VERSION = "2.1.0";
+export declare const OGV_SDK_VERSION = "2.2.0";
 export declare const OGV_MANIFEST_SCHEMA_VERSION: 1;
 export declare const OGV_FORMAT_EXTENSION: ".ogv";
 export declare const OGV_RPC_CHANNEL: "ogv-rpc-v1";
@@ -28,7 +28,7 @@ export declare const MAX_SESSION_LOGS = 500;
 export declare const OGV_DISALLOWED_EXTENSIONS: readonly [".exe", ".dll", ".so", ".dylib", ".bat", ".cmd", ".ps1", ".sh", ".msi", ".apk", ".ipa", ".dmg", ".pkg", ".deb", ".rpm", ".com", ".scr", ".vbs"];
 export declare const OGV_VALID_INPUT_METHODS: readonly ["keyboard", "mouse", "gamepad", "touch"];
 export declare const OGV_VALID_ORIENTATIONS: readonly ["any", "landscape", "portrait"];
-export declare const OGV_VALID_PERMISSIONS: readonly ["storage", "audio", "gamepad", "keyboard", "notifications", "fullscreen", "achievements", "clipboard-write"];
+export declare const OGV_VALID_PERMISSIONS: readonly ["storage", "audio", "gamepad", "keyboard", "notifications", "fullscreen", "achievements", "clipboard-write", "microphone"];
 export declare const OGV_RELEASE_CHANNELS: readonly ["stable", "beta", "alpha"];
 export declare const OGV_COLLABORATOR_ROLES: readonly ["owner", "maintainer", "developer", "release_manager", "viewer"];
 export declare const OGV_ROLLOUT_PERCENTAGES: readonly [1, 5, 10, 25, 50, 100];

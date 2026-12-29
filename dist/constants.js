@@ -59,6 +59,7 @@ export const OGV_VALID_PERMISSIONS = [
     'fullscreen',
     'achievements',
     'clipboard-write',
+    'microphone',
 ];
 // Release Management & Trust constants
 export const OGV_RELEASE_CHANNELS = ['stable', 'beta', 'alpha'];

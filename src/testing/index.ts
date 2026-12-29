@@ -14,6 +14,8 @@ export interface OgvTestRuntimeOptions {
   viewport?: { width: number; height: number };
   /** Answer of the player when the game asks for a permission. */
   onPermissionRequest?: (permission: OgvPermission) => boolean;
+  /** false simulates a computer without a microphone. */
+  microphone?: boolean;
   /** Text typed in the virtual keyboard, or null to cancel. */
   onKeyboardRequest?: (options: { initialValue?: string; placeholder?: string }) => string | null;
   /** Share it between two runtimes to test closing and opening the game again. */
@@ -35,6 +37,10 @@ export interface OgvTestRuntime {
   /** Press and release, or only one of them. */
   gamepad(action: OgvSdkGamepadAction['action'], pressed?: boolean): void;
   resize(width: number, height: number): void;
+  /** Delivers one reading of the microphone, if the game started it. */
+  hear(level: { level: number; voice: number; peak: number }): void;
+  /** The player turns the microphone off in the console. */
+  revokeMicrophone(): void;
 }
 
 export function createTestStorage(): OgvSessionHostStorage {
@@ -73,7 +79,21 @@ export function createTestRuntime(options: OgvTestRuntimeOptions = {}): OgvTestR
   );
   const normalize = (path: string) => path.trim().replace(/^(?:\.\/)+/, '').replace(/^\//, '').split(/[?#]/)[0];
 
+  let listen: ((level: { level: number; voice: number; peak: number }) => void) | null = null;
+
   const manager = new OgvSessionManager({
+    microphone:
+      options.microphone === false
+        ? undefined
+        : {
+            start: async (_options, onLevel) => {
+              listen = onLevel;
+              return 'active';
+            },
+            stop: () => {
+              listen = null;
+            },
+          },
     storage: options.storage ?? createTestStorage(),
     onRequestExit: () => {
       exitRequested = true;
@@ -154,6 +174,8 @@ export function createTestRuntime(options: OgvTestRuntimeOptions = {}): OgvTestR
       if (pressed !== false) emit('gamepadAction', { action, pressed: true, index: 0 });
       if (pressed !== true) emit('gamepadAction', { action, pressed: false, index: 0 });
     },
+    hear: (level) => listen?.(level),
+    revokeMicrophone: () => manager.revokeMicrophone(sessionId),
     resize(width, height) {
       size = { width, height };
       emit('resize', viewport());

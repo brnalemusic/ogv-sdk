@@ -8,6 +8,7 @@ export function createOgvSdkClient(transport, config = {}) {
     let muted = config.initialMuted ?? false;
     let offline = config.offline ?? false;
     const reducedMotion = config.reducedMotion ?? false;
+    let microphoneState = 'off';
     transport.onEvent('inputMethod', (payload) => {
         const method = payload?.method;
         if (method)
@@ -19,6 +20,9 @@ export function createOgvSdkClient(transport, config = {}) {
             volume = state.volume;
         if (typeof state?.muted === 'boolean')
             muted = state.muted;
+    });
+    transport.onEvent('microphoneState', (payload) => {
+        microphoneState = payload?.state ?? microphoneState;
     });
     transport.onEvent('offlineChange', (payload) => {
         offline = Boolean(payload?.offline);
@@ -178,6 +182,13 @@ export function createOgvSdkClient(transport, config = {}) {
             unlock: (id, title, description) => transport.call('achievements.unlock', { id, title, description }),
             list: () => transport.call('achievements.list'),
             isUnlocked: (id) => transport.call('achievements.isUnlocked', { id }),
+        },
+        microphone: {
+            start: (options) => transport.call('microphone.start', { sensitivity: options?.sensitivity }),
+            stop: () => transport.call('microphone.stop'),
+            getState: () => microphoneState,
+            onLevel: (cb) => transport.onEvent('microphoneLevel', (p) => cb(p)),
+            onStateChange: (cb) => transport.onEvent('microphoneState', (p) => cb(p.state)),
         },
         permissions: {
             list: () => Array.from(grantedPerms),

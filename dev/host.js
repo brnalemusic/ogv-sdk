@@ -4,6 +4,7 @@ import {
   buildIframePermissionsPolicy,
   buildIframeSandboxAttribute,
   buildSandboxedEntryHtml,
+  createBrowserMicrophone,
 } from '/__ogv/dist/runtime/index.js';
 import { getMimeTypeForPath } from '/__ogv/dist/format/index.js';
 
@@ -54,6 +55,7 @@ const viewport = () => {
 
 const manager = new OgvSessionManager({
   storage,
+  microphone: createBrowserMicrophone(),
   onStateChange: (session) => session.sessionId === launch?.sessionId && showState(session),
   onLog: (sessionId, entry) => {
     if (launch && sessionId !== launch.sessionId) return;
@@ -118,6 +120,7 @@ const emit = (event, payload) => launch && manager.emitEvent(launch.sessionId, e
 const focusGame = () => launch?.iframe.focus({ preventScroll: true });
 
 function showState(session) {
+  $('mic').hidden = session.microphone !== 'active';
   $('state').textContent = STATES[session.state] ?? session.state;
   $('pause').textContent = session.state === 'suspended' ? 'Retomar' : 'Pausar';
   if (session.state === 'failed') showCover('O jogo não iniciou', session.lastError ?? '');
@@ -135,6 +138,8 @@ function showCover(title, text, items = []) {
     })
   );
 }
+
+$('mic').addEventListener('click', () => launch && manager.revokeMicrophone(launch.sessionId));
 
 const denied = new Set();
 function showPermissions() {

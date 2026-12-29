@@ -1,11 +1,11 @@
 {
-  "version": "2.1.0",
-  "tag": "v2.1.0",
+  "version": "2.2.0",
+  "tag": "v2.2.0",
   "repo": "brnalemusic/ogv-sdk",
-  "install": "npm install -g https://github.com/brnalemusic/ogv-sdk/releases/download/v2.1.0/brnalemusic-ogv-sdk-2.1.0.tgz",
+  "install": "npm install -g https://github.com/brnalemusic/ogv-sdk/releases/download/v2.2.0/brnalemusic-ogv-sdk-2.2.0.tgz",
   "installLatest": "npm install -g https://github.com/brnalemusic/ogv-sdk/releases/latest/download/ogv-sdk.tgz",
   "githubPackages": "@brnalemusic/ogv-sdk",
   "docsUrl": "https://chatvespera.vercel.app/ogv/docs",
   "siteUrl": "https://brnalemusic.github.io/ogv-sdk/",
-  "releaseUrl": "https://github.com/brnalemusic/ogv-sdk/releases/tag/v2.1.0"
+  "releaseUrl": "https://github.com/brnalemusic/ogv-sdk/releases/tag/v2.2.0"
 }

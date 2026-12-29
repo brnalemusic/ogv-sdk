@@ -92,7 +92,7 @@ const LOCAL = {
     MANIFEST_INVALID_ORIENTATIONS: ['orientations está vazio ou não é uma lista.', 'Use ["any"] se o jogo se adapta às duas.'],
     MANIFEST_UNKNOWN_ORIENTATION: ['orientations tem um valor desconhecido.', 'Use any, landscape ou portrait.'],
     MANIFEST_INVALID_PERMISSIONS: ['permissions não é uma lista.', 'Use [] se o jogo não precisa de nenhuma.'],
-    MANIFEST_UNKNOWN_PERMISSION: ['permissions tem um valor desconhecido.', 'Use storage, audio, gamepad, keyboard, notifications, fullscreen, achievements ou clipboard-write.'],
+    MANIFEST_UNKNOWN_PERMISSION: ['permissions tem um valor desconhecido.', 'Use storage, audio, gamepad, keyboard, notifications, fullscreen, achievements, clipboard-write ou microphone.'],
     MANIFEST_INVALID_ICONS: ['Falta icons.default.', 'Aponte para um PNG quadrado em assets/ ou rode "ogv media generate".'],
     MANIFEST_INVALID_COVERS: ['Faltam as capas da Loja.', 'Informe covers.landscape (16:9) e covers.banner (21:9) em assets/.'],
     MANIFEST_INVALID_OFFLINE_FLAG: ['offlineCompatible não é booleano.', 'Use true ou false, sem aspas.'],

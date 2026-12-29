@@ -16,7 +16,7 @@ Com o kit, boa parte já está feita: `ready`, pausa, volume, saves e carregamen
 
 ## Contrato
 
-**Só existem estes 11 módulos e estes métodos.** Parâmetros e retornos estão em [api.md](references/api.md).
+**Só existem estes 12 módulos e estes métodos.** Parâmetros e retornos estão em [api.md](references/api.md).
 
 | Módulo | Métodos |
 | --- | --- |
@@ -28,6 +28,7 @@ Com o kit, boa parte já está feita: `ready`, pausa, volume, saves e carregamen
 | `display` | `getViewport`, `getSafeArea`, `isReducedMotion`, `requestFullscreen`, `exitFullscreen` |
 | `audio` | `getVolume`, `isMuted`, `onVolumeChange` |
 | `keyboard` | `requestInput`, `dismiss` |
+| `microphone` | `start`, `stop`, `getState`, `onLevel`, `onStateChange` |
 | `notifications` | `show` |
 | `achievements` | `unlock`, `list`, `isUnlocked` |
 | `permissions` | `list`, `has`, `request` |
@@ -43,6 +44,7 @@ Com o kit, boa parte já está feita: `ready`, pausa, volume, saves e carregamen
 | `fullscreen` | `requestFullscreen`, `exitFullscreen` |
 | `notifications` | `notifications.show` |
 | `achievements` | `achievements` |
+| `microphone` | `microphone.start` |
 
 **Limites:** `ready()` em até 12 s; 120 chamadas por segundo; 1 MiB por chamada; 4 MiB e 20 slots de save; 3 notificações a cada 10 s.
 

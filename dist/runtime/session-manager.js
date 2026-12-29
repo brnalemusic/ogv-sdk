@@ -2,6 +2,9 @@ import { MAX_APP_STORAGE_BYTES, MAX_BOOT_TIMEOUT_MS, MAX_SAVE_SLOTS_PER_APP, MAX
 const META_SCHEMA_KEY = '__ogv_meta__:schemaVersion';
 const BACKUP_PREFIX = '__ogv_backup__:';
 import { OgvRpcFirewall, } from '../security/rpc.js';
+/** The player is asked at most twice per session. */
+const MAX_MICROPHONE_REFUSALS = 2;
+const MIN_MICROPHONE_LEVEL_INTERVAL_MS = 25;
 class InMemoryIsolatedStorage {
     map = new Map();
     key(appId, k) {
@@ -51,6 +54,11 @@ const VALID_STATE_TRANSITIONS = {
     terminated: [],
     failed: ['terminating', 'terminated'],
 };
+/** Only these three numbers cross to the game, in steps of 0.01: too coarse to carry speech. */
+function cleanMicrophoneLevel(raw) {
+    const clean = (value) => (Number.isFinite(value) ? Math.round(Math.min(1, Math.max(0, value)) * 100) / 100 : 0);
+    return { level: clean(raw.level), voice: clean(raw.voice), peak: clean(raw.peak) };
+}
 function generateId(prefix) {
     const randomBytes = new Uint8Array(12);
     if (typeof globalThis.crypto !== 'undefined' && globalThis.crypto.getRandomValues) {
@@ -93,6 +101,7 @@ export class OgvSessionManager {
             lastError: null,
             activeInputMethod: this.callbacks.getActiveInputMethod?.() ?? 'mouse',
             grantedPermissions: [...grantedPermissions],
+            microphone: 'off',
             logs: [],
         };
         const firewall = new OgvRpcFirewall({
@@ -108,6 +117,10 @@ export class OgvSessionManager {
             firewall,
             bootTimer: null,
             port: null,
+            microphoneConsent: false,
+            microphoneRefusals: 0,
+            microphoneRun: 0,
+            microphoneStart: null,
         };
         record.bootTimer = setTimeout(() => {
             if (record.descriptor.state === 'initializing') {
@@ -155,6 +168,9 @@ export class OgvSessionManager {
         const allowed = VALID_STATE_TRANSITIONS[current] ?? [];
         if (!allowed.includes(next))
             return false;
+        // Paused, minimized, closed or failed: the console stops listening before anything else.
+        if (next !== 'running')
+            this.stopMicrophone(sessionId);
         record.descriptor.state = next;
         record.descriptor.updatedAt = new Date().toISOString();
         if (errorMessage)
@@ -228,6 +244,96 @@ export class OgvSessionManager {
         const done = this.transitionState(sessionId, 'terminated');
         this.appendLog(sessionId, 'info', 'runtime', 'Sessão encerrada.');
         return done;
+    }
+    /** Closes the capture. The answer of the player is kept, so the game may start again after a pause. */
+    stopMicrophone(sessionId) {
+        const record = this.sessions.get(sessionId);
+        if (!record)
+            return;
+        const { microphone } = record.descriptor;
+        record.microphoneRun += 1;
+        record.microphoneStart = null;
+        if (microphone !== 'active' && microphone !== 'requesting')
+            return;
+        this.callbacks.microphone?.stop();
+        this.setMicrophoneState(record, 'off');
+    }
+    /** The player turned it off in the console. The game cannot ask again until it is opened again. */
+    revokeMicrophone(sessionId) {
+        const record = this.sessions.get(sessionId);
+        if (!record)
+            return;
+        this.stopMicrophone(sessionId);
+        record.microphoneConsent = false;
+        record.microphoneRefusals = MAX_MICROPHONE_REFUSALS;
+        this.setMicrophoneState(record, 'denied');
+    }
+    setMicrophoneState(record, state) {
+        const { descriptor } = record;
+        if (descriptor.microphone === state)
+            return state;
+        descriptor.microphone = state;
+        this.emitEvent(descriptor.sessionId, 'microphoneState', { state });
+        this.appendLog(descriptor.sessionId, 'info', 'runtime', `Microfone: ${state}.`);
+        this.callbacks.onStateChange?.(this.cloneDescriptor(descriptor));
+        return state;
+    }
+    startMicrophone(record, sensitivity) {
+        if (record.microphoneStart)
+            return record.microphoneStart;
+        if (record.descriptor.microphone === 'active')
+            return Promise.resolve('active');
+        if (record.descriptor.state !== 'running')
+            return Promise.resolve('off');
+        const host = this.callbacks.microphone;
+        if (!host)
+            return Promise.resolve(this.setMicrophoneState(record, 'unavailable'));
+        record.microphoneRun += 1;
+        const run = record.microphoneRun;
+        const value = typeof sensitivity === 'number' && Number.isFinite(sensitivity) ? Math.min(1, Math.max(0, sensitivity)) : 0.5;
+        const start = this.openMicrophone(record, host, run, value).finally(() => {
+            if (record.microphoneRun === run)
+                record.microphoneStart = null;
+        });
+        record.microphoneStart = start;
+        return start;
+    }
+    async openMicrophone(record, host, run, sensitivity) {
+        const { sessionId } = record.descriptor;
+        const current = () => record.microphoneRun === run;
+        if (!record.microphoneConsent) {
+            if (record.microphoneRefusals >= MAX_MICROPHONE_REFUSALS)
+                return this.setMicrophoneState(record, 'denied');
+            this.setMicrophoneState(record, 'requesting');
+            const allowed = (await this.callbacks.onPermissionRequest?.(sessionId, record.manifest.id, 'microphone').catch(() => false)) ?? false;
+            if (!allowed)
+                record.microphoneRefusals += 1;
+            // Paused, closed or turned off while the question was open: that answer no longer counts.
+            if (!current())
+                return 'off';
+            if (!allowed)
+                return this.setMicrophoneState(record, 'denied');
+            record.microphoneConsent = true;
+        }
+        this.setMicrophoneState(record, 'requesting');
+        // One device, one listener.
+        for (const other of this.sessions.keys())
+            if (other !== sessionId)
+                this.stopMicrophone(other);
+        let last = 0;
+        const state = await host
+            .start({ sensitivity }, (level) => {
+            const now = Date.now();
+            if (!current() || record.descriptor.state !== 'running' || now - last < MIN_MICROPHONE_LEVEL_INTERVAL_MS)
+                return;
+            last = now;
+            this.emitEvent(sessionId, 'microphoneLevel', cleanMicrophoneLevel(level));
+        }, (end) => {
+            if (current())
+                this.setMicrophoneState(record, end);
+        })
+            .catch(() => 'unavailable');
+        return current() ? this.setMicrophoneState(record, state) : 'off';
     }
     appendLog(sessionId, level, source, message, detail) {
         const record = this.sessions.get(sessionId);
@@ -620,6 +726,11 @@ export class OgvSessionManager {
                 const raw = await this.storage.get(appId, `__ogv_ach__:${id}`);
                 return Boolean(raw);
             }
+            case 'microphone.start':
+                return this.startMicrophone(record, p.sensitivity);
+            case 'microphone.stop':
+                this.stopMicrophone(record.descriptor.sessionId);
+                return { ok: true };
             case 'permissions.list':
                 return record.firewall.listPermissions();
             case 'permissions.has':
@@ -630,11 +741,19 @@ export class OgvSessionManager {
                     return true;
                 if (!record.manifest.permissions.includes(perm))
                     return false;
+                // Same limit of microphone.start: the player is not asked over and over.
+                if (perm === 'microphone' && record.microphoneRefusals >= MAX_MICROPHONE_REFUSALS)
+                    return false;
                 const granted = this.callbacks.onPermissionRequest
                     ? await this.callbacks.onPermissionRequest(record.descriptor.sessionId, appId, perm)
                     : false;
+                if (!granted && perm === 'microphone')
+                    record.microphoneRefusals += 1;
                 if (granted) {
                     record.firewall.grantPermission(perm);
+                    // The player has just answered about the microphone: do not ask twice in a row.
+                    if (perm === 'microphone' && record.microphoneRefusals < MAX_MICROPHONE_REFUSALS)
+                        record.microphoneConsent = true;
                     record.descriptor.grantedPermissions = record.firewall.listPermissions();
                     this.emitEvent(record.descriptor.sessionId, 'permissionGranted', { permission: perm });
                 }

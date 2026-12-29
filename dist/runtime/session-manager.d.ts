@@ -1,5 +1,6 @@
 import { OgvRpcFirewall, type OgvRpcResponseEnvelope } from '../security/rpc.js';
-import type { OgvInputMethod, OgvManifestV1, OgvPermission, OgvRuntimeState, OgvSessionDescriptor, OgvSessionLogEntry } from '../types.js';
+import type { OgvMicrophoneHost } from '../microphone/monitor.js';
+import type { OgvInputMethod, OgvManifestV1, OgvMicrophoneState, OgvPermission, OgvRuntimeState, OgvSessionDescriptor, OgvSessionLogEntry } from '../types.js';
 export interface OgvSessionHostStorage {
     get(appId: string, key: string): Promise<string | null>;
     set(appId: string, key: string, value: string): Promise<void>;
@@ -57,6 +58,8 @@ export interface OgvSessionHostCallbacks {
     };
     isReducedMotion?: () => boolean;
     isOffline?: () => boolean;
+    /** Opens the microphone in the console page. Without it, `microphone.start` answers `unavailable`. */
+    microphone?: OgvMicrophoneHost;
 }
 export interface OgvRuntimeSessionRecord {
     descriptor: OgvSessionDescriptor;
@@ -65,6 +68,12 @@ export interface OgvRuntimeSessionRecord {
     firewall: OgvRpcFirewall;
     bootTimer: ReturnType<typeof setTimeout> | null;
     port: MessagePort | null;
+    /** Answer of the player in this session. The permission of the installation is not enough to listen. */
+    microphoneConsent: boolean;
+    microphoneRefusals: number;
+    /** Changes on every start and stop, so late answers of an old request are ignored. */
+    microphoneRun: number;
+    microphoneStart: Promise<OgvMicrophoneState> | null;
 }
 export declare class OgvSessionManager {
     private sessions;
@@ -81,6 +90,13 @@ export declare class OgvSessionManager {
     pauseSession(sessionId: string): boolean;
     resumeSession(sessionId: string): boolean;
     terminateSession(sessionId: string): boolean;
+    /** Closes the capture. The answer of the player is kept, so the game may start again after a pause. */
+    stopMicrophone(sessionId: string): void;
+    /** The player turned it off in the console. The game cannot ask again until it is opened again. */
+    revokeMicrophone(sessionId: string): void;
+    private setMicrophoneState;
+    private startMicrophone;
+    private openMicrophone;
     appendLog(sessionId: string, level: OgvSessionLogEntry['level'], source: OgvSessionLogEntry['source'], message: string, detail?: string): void;
     handleRawMessage(sessionId: string, raw: unknown): Promise<OgvRpcResponseEnvelope | null>;
     private dispatchRpc;
