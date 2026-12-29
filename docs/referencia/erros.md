@@ -320,7 +320,7 @@ O pacote tem um arquivo com senha.
 
 ### ZIP_FILE_TOO_LARGE
 
-Um arquivo passa de 30 MiB.
+Um arquivo passa de 100 MiB.
 
 **Como corrigir:** Divida ou comprima o arquivo indicado.
 
@@ -374,7 +374,7 @@ O pacote tem um link simbólico.
 
 ### ZIP_TOO_LARGE
 
-O pacote passa de 50 MiB.
+O pacote passa de 200 MiB.
 
 **Como corrigir:** Comprima áudio e imagens ou remova arquivos com .ogvignore.
 
@@ -386,7 +386,7 @@ O pacote tem mais de 2.000 arquivos.
 
 ### ZIP_TOTAL_SIZE_EXCEEDED
 
-O conteúdo descompactado passa de 150 MiB.
+O conteúdo descompactado passa de 600 MiB.
 
 **Como corrigir:** Reduza ou remova os maiores arquivos.
 
@@ -712,9 +712,9 @@ O tíquete do upload foi alterado ou é de outra conta.
 
 ### UPLOAD_TOO_LARGE
 
-O pacote passa de 50 MiB.
+O pacote passa de 200 MiB.
 
-**Como corrigir:** Reduza o pacote para até 50 MiB.
+**Como corrigir:** Reduza o pacote para até 200 MiB.
 
 ### UPLOAD_USE_PARTS
 

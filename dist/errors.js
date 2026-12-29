@@ -48,7 +48,7 @@ export const OGV_ERRORS = {
     TERMS_NOT_CONFIRMED: define(400, 'Confirme os termos de revisão.'),
     WRITE_CONFLICT: define(409, 'Outra operação alterou o aplicativo. Tente de novo.'),
     INVALID_REQUEST: define(400, 'Confira os campos enviados.'),
-    UPLOAD_TOO_LARGE: define(413, 'Reduza o pacote para até 50 MiB.'),
+    UPLOAD_TOO_LARGE: define(413, 'Reduza o pacote para até 200 MiB.'),
     UPLOAD_USE_PARTS: define(413, 'Envie este pacote em partes por /api/ogv/developer/upload/parts.'),
     UPLOAD_TICKET_INVALID: define(400, 'Inicie o upload de novo.'),
     UPLOAD_EXPIRED: define(410, 'O upload expirou. Inicie de novo.'),

@@ -2,6 +2,11 @@
 
 Todas as mudanças relevantes deste pacote são documentadas aqui.
 
+## [2.1.0] — 2026-12-28
+
+### Alterado
+- Limite máximo de pacotes `.ogv` aumentado para **200 MiB compactados** (600 MiB descompactados e 100 MiB por arquivo) para suportar jogos grandes.
+
 ## [2.0.1] — 2026-12-26
 
 ### Corrigido

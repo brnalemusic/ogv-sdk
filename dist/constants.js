@@ -14,9 +14,9 @@ export const OGV_REVIEW_ESTIMATE_DISCLAIMER_PT = 'Este prazo é uma estimativa, 
 export const OGV_REVIEW_ESTIMATE_NOTICE_EN = 'Your game or application will be reviewed by the Vespera administrative team. The estimated review time is approximately 10 business days.';
 export const OGV_REVIEW_ESTIMATE_DISCLAIMER_EN = 'This timeframe is an estimate, not a guarantee. No submission is automatically approved when this period expires.';
 // Package & archive security limits
-export const MAX_PACKAGE_COMPRESSED_BYTES = 50 * 1024 * 1024; // 50 MiB
-export const MAX_PACKAGE_UNCOMPRESSED_BYTES = 150 * 1024 * 1024; // 150 MiB
-export const MAX_SINGLE_FILE_BYTES = 30 * 1024 * 1024; // 30 MiB
+export const MAX_PACKAGE_COMPRESSED_BYTES = 200 * 1024 * 1024; // 200 MiB
+export const MAX_PACKAGE_UNCOMPRESSED_BYTES = 600 * 1024 * 1024; // 600 MiB
+export const MAX_SINGLE_FILE_BYTES = 100 * 1024 * 1024; // 100 MiB
 export const MAX_ARCHIVE_ENTRIES = 2000;
 export const MAX_COMPRESSION_RATIO = 100;
 export const MAX_ARCHIVE_PATH_LENGTH = 256;

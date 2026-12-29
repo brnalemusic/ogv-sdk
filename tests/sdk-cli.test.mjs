@@ -165,3 +165,19 @@ test('performSelfUpdate funciona de forma segura em modo offline/mock', async ()
     globalThis.fetch = originalFetch;
   }
 });
+
+test('limites de pacote suportam jogos grandes até 200 MiB compactados', async () => {
+  const {
+    MAX_PACKAGE_COMPRESSED_BYTES,
+    MAX_PACKAGE_UNCOMPRESSED_BYTES,
+    MAX_SINGLE_FILE_BYTES,
+  } = await import('../dist/constants.js');
+  const { explainOgvError } = await import('../dist/error-catalog.js');
+
+  assert.equal(MAX_PACKAGE_COMPRESSED_BYTES, 200 * 1024 * 1024);
+  assert.equal(MAX_PACKAGE_UNCOMPRESSED_BYTES, 600 * 1024 * 1024);
+  assert.equal(MAX_SINGLE_FILE_BYTES, 100 * 1024 * 1024);
+  assert.match(explainOgvError('UPLOAD_TOO_LARGE')?.cause ?? '', /200 MiB/);
+  assert.match(explainOgvError('UPLOAD_TOO_LARGE')?.action ?? '', /200 MiB/);
+  assert.match(explainOgvError('ZIP_TOO_LARGE')?.cause ?? '', /200 MiB/);
+});

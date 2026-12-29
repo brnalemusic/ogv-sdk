@@ -70,9 +70,9 @@ Campos desconhecidos são ignorados.
 
 | Limite | Valor |
 | --- | --- |
-| Compactado | 50 MiB |
-| Descompactado | 150 MiB |
-| Um arquivo | 30 MiB |
+| Compactado | 200 MiB |
+| Descompactado | 600 MiB |
+| Um arquivo | 100 MiB |
 | Arquivos | 2.000 |
 | Compressão | 100 para 1 |
 | Caminho | 256 caracteres |

@@ -55,4 +55,4 @@ window.OGV?.audio.onVolumeChange((state) => {
 
 ## Tamanho do pacote
 
-O limite é 50 MiB, mas pacotes menores são instalados mais vezes. Imagens em WebP e áudio em MP3 costumam ser o maior ganho. As imagens da Loja precisam ser PNG.
+O limite é 200 MiB, mas pacotes menores são instalados mais vezes. Imagens em WebP e áudio em MP3 costumam ser o maior ganho. As imagens da Loja precisam ser PNG.

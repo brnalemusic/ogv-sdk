@@ -1,4 +1,4 @@
-/*! OGV Kit 2.0.1 | MIT | https://brnalemusic.github.io/ogv-sdk/ */
+/*! OGV Kit 2.1.0 | MIT | https://brnalemusic.github.io/ogv-sdk/ */
 (function () {
 'use strict';
 /** The Runtime API, or null in a plain browser tab. Every part of the kit accepts null. */
@@ -820,5 +820,5 @@ function createGame(options) {
     };
     return game;
 }
-globalThis.OGVKit = Object.freeze({ version: '2.0.1', getOgv, clamp, lerp, approach, distance, rectsOverlap, circlesOverlap, pointInRect, createRandom, createTileMap, moveAndCollide, createLoop, easings, createTweens, createScreen, createCamera, defaultActions, createInput, createTouchControls, createAudio, loadAssets, createSaves, createGame });
+globalThis.OGVKit = Object.freeze({ version: '2.1.0', getOgv, clamp, lerp, approach, distance, rectsOverlap, circlesOverlap, pointInRect, createRandom, createTileMap, moveAndCollide, createLoop, easings, createTweens, createScreen, createCamera, defaultActions, createInput, createTouchControls, createAudio, loadAssets, createSaves, createGame });
 })();

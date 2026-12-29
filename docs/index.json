@@ -1,5 +1,5 @@
 {
-  "version": "2.0.1",
+  "version": "2.1.0",
   "tracks": [
     { "id": "comecar", "title": "Começar", "summary": "Instale o SDK, veja um jogo rodando e publique o primeiro.", "articles": [
       { "slug": "cinco-minutos", "title": "Um jogo rodando em cinco minutos", "summary": "Instale a CLI, escolha um modelo e jogue no sandbox do console.", "keywords": "quickstart instalação instalar init dev primeiro pacote node" },
@@ -34,7 +34,7 @@
       { "slug": "guardar-e-trocar", "title": "Guardar, trocar e revogar chaves", "summary": "Cópia de segurança, troca planejada, perda e vazamento.", "keywords": "backup cópia conta senha rotate aposentar retire revogar vazou perdi" }
     ] },
     { "id": "publicar", "title": "Publicar", "summary": "Do pacote pronto à página na Loja.", "articles": [
-      { "slug": "enviar", "title": "Enviar um jogo", "summary": "Um comando na CLI, ou o Portal pelo navegador.", "keywords": "publish publicar upload enviar rascunho portal developer center 50 mb" },
+      { "slug": "enviar", "title": "Enviar um jogo", "summary": "Um comando na CLI, ou o Portal pelo navegador.", "keywords": "publish publicar upload enviar rascunho portal developer center 200 mb" },
       { "slug": "imagens-da-loja", "title": "Imagens da Loja", "summary": "Ícone, capa, banner e capturas: tamanhos e composição.", "keywords": "imagem png banner 21:9 16:9 1:1 icone capa screenshot assets media" },
       { "slug": "revisao", "title": "Revisão", "summary": "O que acontece depois do envio e como responder a um pedido de ajuste.", "keywords": "10 dias uteis revisao publicacao loja quarentena aprovação moderação rejeitado agendar" },
       { "slug": "ci-cd", "title": "Publicar pelo CI", "summary": "Pipeline com token restrito e chave no cofre.", "keywords": "cicd github actions token ogv_ci OGV_TOKEN OGV_SIGNING_KEY automação pipeline release" }
@@ -48,7 +48,7 @@
     { "id": "referencia", "title": "Referência", "summary": "Contratos exatos, erros e perguntas frequentes.", "articles": [
       { "slug": "sdk", "title": "window.OGV", "summary": "Os 11 módulos da API do console, com permissões e retornos.", "keywords": "sdk api lifecycle system display keyboard audio notifications achievements permissions storage saves" },
       { "slug": "cli", "title": "Comandos da CLI", "summary": "Todos os comandos, opções e variáveis de ambiente.", "keywords": "cli ogv build pack validate test inspect version update keys publish release npm" },
-      { "slug": "manifesto-e-formato", "title": "Manifesto e formato .ogv", "summary": "Campos, limites e regras do pacote.", "keywords": "manifest manifesto schema formato zip crc32 sha256 limites 50 mib" },
+      { "slug": "manifesto-e-formato", "title": "Manifesto e formato .ogv", "summary": "Campos, limites e regras do pacote.", "keywords": "manifest manifesto schema formato zip crc32 sha256 limites 200 mib" },
       { "slug": "seguranca", "title": "Sandbox e permissões", "summary": "O que o console bloqueia e como as permissões funcionam.", "keywords": "seguranca sandbox csp connect-src isolamento rpc permissão rede limites" },
       { "slug": "api-http", "title": "API HTTP", "summary": "Rotas da Loja, do Developer Center e do Studio.", "keywords": "api rest endpoint multipart http sse capabilities device keys upload parts" },
       { "slug": "erros", "title": "Índice de erros", "summary": "Causa e correção de cada código.", "keywords": "erro código explain" },

@@ -19,7 +19,7 @@ Um `.ogv` é um ZIP com `manifest.json` na raiz. **Nunca monte o ZIP à mão.** 
 
 | Limite | Valor |
 | --- | --- |
-| Compactado, aberto, por arquivo | 50 MiB, 150 MiB, 30 MiB |
+| Compactado, aberto, por arquivo | 200 MiB, 600 MiB, 100 MiB |
 | Arquivos | 2.000 |
 | Caminho | 256 caracteres, com `/`, sem `..` |
 

@@ -45,7 +45,7 @@ Use um token restrito e a chave no cofre do pipeline. O [guia do CI](ci-cd.md) t
 
 ## Pacotes grandes
 
-O limite é 50 MiB. O envio é feito em partes: se a internet cair, repita o comando, e ele continua das partes que já chegaram.
+O limite é 200 MiB. O envio é feito em partes: se a internet cair, repita o comando, e ele continua das partes que já chegaram.
 
 ## Repetir é seguro
 

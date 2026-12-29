@@ -53,7 +53,7 @@ Só se o jogo oferecer, por exemplo mostrando um código que possa ser digitado 
 Não. Ele não existe no sandbox. Fora do console, o kit guarda em memória.
 
 ### Qual é o tamanho máximo do pacote?
-50 MiB compactado, 150 MiB descompactado e 2.000 arquivos.
+200 MiB compactado, 600 MiB descompactado e 2.000 arquivos.
 
 ### Por que a minha `<img>` não aparece?
 O console não serve arquivos por URL. [Veja como carregar](../construir/arquivos-e-audio.md#no-html-e-no-css).

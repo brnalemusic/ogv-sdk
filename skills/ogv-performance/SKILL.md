@@ -20,7 +20,7 @@ Não use para "otimizar por garantia": código mais complicado sem ganho medido 
 | Meta para o seu código | Até 6 ms no computador; um celular comum é cerca de 4 vezes mais lento |
 | Primeira imagem na tela | 12 s é o limite do console; mire em 1 s |
 | Chamadas a `OGV.*` | 120 por segundo |
-| Pacote | 50 MiB compactado, 150 MiB aberto, 30 MiB por arquivo |
+| Pacote | 200 MiB compactado, 600 MiB aberto, 100 MiB por arquivo |
 
 O kit já limita a densidade da tela a 2, usa passo fixo e desacelera em vez de acumular atraso.
 
